@@ -92,7 +92,7 @@ async def test_una_marca_coi_campi(hass: HomeAssistant) -> None:
         r = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
         r = await hass.config_entries.flow.async_configure(r["flow_id"], {"marchio_scelto": "finta_brand"})
         assert r["step_id"] == "credenziali"
-        assert r["description_placeholders"] == {"marchio": "Finta Brand", "nota": "english note"}
+        assert r["description_placeholders"] == {"marchio": "Finta Brand", "nota": "english note", "motivo": ""}
         # Il marchio preimpostato non si chiede.
         assert {str(k) for k in r["data_schema"].schema} == {"email", "password"}
         r = await hass.config_entries.flow.async_configure(r["flow_id"], {"email": "a@b.it", "password": "no"})
