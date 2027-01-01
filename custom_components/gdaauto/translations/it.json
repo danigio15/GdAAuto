@@ -362,6 +362,105 @@
       },
       "capacita_batteria": {
         "name": "Capacità della batteria"
+      },
+      "tensione_batteria": {
+        "name": "Tensione della batteria"
+      },
+      "corrente_batteria": {
+        "name": "Corrente della batteria"
+      },
+      "altitudine": {
+        "name": "Altitudine"
+      },
+      "direzione": {
+        "name": "Direzione di marcia"
+      },
+      "olio": {
+        "name": "Livello dell'olio"
+      },
+      "tagliando_distanza": {
+        "name": "Chilometri al tagliando"
+      },
+      "tagliando_giorni": {
+        "name": "Giorni al tagliando"
+      },
+      "cambio_olio_distanza": {
+        "name": "Chilometri al cambio dell'olio"
+      },
+      "cambio_olio_giorni": {
+        "name": "Giorni al cambio dell'olio"
+      },
+      "autonomia_adblue": {
+        "name": "Autonomia AdBlue"
+      },
+      "consumo_medio_carburante": {
+        "name": "Consumo medio di carburante"
+      },
+      "velocita_media": {
+        "name": "Velocità media"
+      },
+      "lungo_periodo_distanza": {
+        "name": "Distanza di lungo periodo"
+      },
+      "lungo_periodo_durata": {
+        "name": "Durata di lungo periodo"
+      },
+      "ultimo_viaggio_distanza": {
+        "name": "Distanza dell'ultimo viaggio"
+      },
+      "ultimo_viaggio_durata": {
+        "name": "Durata dell'ultimo viaggio"
+      },
+      "ultimo_viaggio_velocita_media": {
+        "name": "Velocità media dell'ultimo viaggio"
+      },
+      "ultimo_viaggio_consumo": {
+        "name": "Consumo dell'ultimo viaggio"
+      },
+      "ultimo_viaggio_consumo_carburante": {
+        "name": "Consumo di carburante dell'ultimo viaggio"
+      },
+      "rifornimento_distanza": {
+        "name": "Distanza dall'ultimo rifornimento"
+      },
+      "rifornimento_durata": {
+        "name": "Durata dall'ultimo rifornimento"
+      },
+      "rifornimento_velocita_media": {
+        "name": "Velocità media dall'ultimo rifornimento"
+      },
+      "rifornimento_consumo": {
+        "name": "Consumo dall'ultimo rifornimento"
+      },
+      "rifornimento_consumo_carburante": {
+        "name": "Consumo di carburante dall'ultimo rifornimento"
+      },
+      "temperatura_batteria_minima": {
+        "name": "Temperatura minima della batteria"
+      },
+      "temperatura_batteria_massima": {
+        "name": "Temperatura massima della batteria"
+      },
+      "batteria_servizio_carica": {
+        "name": "Carica della batteria a 12 V"
+      },
+      "umidita_esterna": {
+        "name": "Umidità esterna"
+      },
+      "carica_obiettivo": {
+        "name": "Carica da raggiungere"
+      },
+      "energia_caricata": {
+        "name": "Energia caricata"
+      },
+      "velocita_ricarica": {
+        "name": "Velocità di ricarica"
+      },
+      "modo_ricarica": {
+        "name": "Modo di ricarica"
+      },
+      "altri_dati": {
+        "name": "Altri dati"
       }
     },
     "binary_sensor": {
@@ -418,6 +517,15 @@
       },
       "sbrinamento": {
         "name": "Sbrinamento parabrezza"
+      },
+      "cofano": {
+        "name": "Cofano"
+      },
+      "tetto": {
+        "name": "Tetto apribile"
+      },
+      "luci_posizione": {
+        "name": "Luci di posizione"
       }
     },
     "lock": {
