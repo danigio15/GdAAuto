@@ -2,10 +2,10 @@
   <img src="docs/logo/icona_512.png" alt="GdAAuto" width="220">
 </p>
 
-<h3 align="center">Tutte le auto elettriche in Home Assistant, con la stessa faccia.<br>E dentro GdAHome e gdanav da sole.</h3>
+<h3 align="center">Tutte le auto elettriche in Home Assistant, con la stessa faccia. E le moto.<br>E dentro GdAHome e gdanav da sole.</h3>
 
 <p align="center">
-  49 marchi: 26 letti direttamente dal loro cloud, gli altri da Home Assistant
+  53 marchi: 30 letti direttamente dal loro cloud, gli altri da Home Assistant
 </p>
 
 ---
@@ -52,6 +52,10 @@ costruttore, senza abbonamenti in più. L'unica eccezione è Tesla, vedi sotto.
 | **Toyota, Lexus** | email e password di MyToyota / Lexus Link+ | ✓ | chiudi e apri, clima (secondo l'auto) |
 | **MG** | email e password di un account secondario | ✓ | chiudi e apri, clima, ricarica, limite, trova |
 | **Polestar** | Polestar ID | ✓ | nessuno: Polestar non li apre a terzi |
+| **Zontes** (moto col modulo 4G) | account e password dell'app Zontes | ✓ | nessuno: chiudere e aprire restano all'app |
+| **NIU** (scooter) | email e password dell'app NIU | ✓ | nessuno: NIU non li apre a terzi |
+| **Zero Motorcycles** | utente e password dell'app Zero | ✓ | nessuno: il cloud si legge soltanto |
+| **Silence** (S01, S02, Seat MÓ) | email e password dell'app Silence | ✓ | nessuno: restano all'app |
 | **Volkswagen** (ID.3/4/5/7, ID.Buzz, e-Golf, e-up!, plug-in) | login nel browser, indirizzo finale incollato | ✓ | chiudi e apri (S-PIN), clima, ricarica, limite, trova |
 | **Audi** (e-tron, TFSI e) | codice da confermare (Europa, Canada) o login nel browser (Stati Uniti) | ✓ | chiudi e apri (S-PIN), clima, ricarica, limite, trova |
 | **Škoda** (Enyaq, Elroq, plug-in iV) | login nel browser, indirizzo finale incollato | ✓ | chiudi e apri (S-PIN), clima, ricarica, limite, trova |
@@ -86,10 +90,11 @@ dove finisci.
 | Stellantis | 5 min | 1 min |
 | Volvo, Rivian, smart, Zeekr, Mazda 6e, NIO | 5 min | 2 min |
 | Subaru, Xpeng | 5 min | 3 min |
-| Tesla, Polestar | 10 min | 2 min |
+| Tesla, Polestar, NIU, Zero Motorcycles | 10 min | 2 min |
+| Zontes | 10 min | 1 min |
 | Volkswagen | 10 min | 3 min |
 | Kia, Hyundai, Genesis, Mercedes, Renault, Uconnect, Jaguar, Land Rover, Nissan, Honda, Seat, Cupra | 10 min | 5 min |
-| Lynk & Co | 15 min | 2 min |
+| Lynk & Co, Silence | 15 min | 2 min |
 | Audi, Škoda, Porsche | 15 min | 5 min |
 | Toyota | 15 min | 10 min |
 | MG | 30 min | 5 min |
@@ -223,6 +228,18 @@ in due righe cosa preparare. Le cose da sapere prima:
   lettura, per questo legge ogni mezz'ora.
 - **Polestar** e **BMW** si leggono soltanto: i costruttori non aprono i
   comandi alle app di terzi.
+- **Le moto e gli scooter** (Zontes, NIU, Zero Motorcycles, Silence) si
+  leggono soltanto, e solo quelli che l'app della marca vede **anche da
+  lontano**: serve il modulo cellulare montato e acceso. Una moto che parla
+  con l'app solo col Bluetooth, da vicino, non manda niente a nessun cloud.
+  Queste quattro marche sono scritte sui protocolli descritti da chi ha
+  studiato le app, e **non sono state provate contro un account vero**: se la
+  tua non entra, apri una segnalazione con la diagnostica.
+- **Zontes** tiene una sessione sola per account: entrando da GdAAuto l'app
+  sul telefono può chiederti di rientrare. Meglio un secondo account a cui,
+  dall'app, hai dato la moto in uso. Il cloud è quello delle moto col modulo
+  4G: per una Zontes venduta in Europa bisogna che il modulo ci sia e che
+  l'app la veda da lontano.
 
 ## La sicurezza dei comandi
 

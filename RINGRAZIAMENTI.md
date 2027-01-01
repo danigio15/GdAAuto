@@ -1176,6 +1176,35 @@ e l'integrazione Tesla Fleet di Home Assistant (Apache-2.0), senza copiarne
 il codice; il proxy dei comandi firmati è teslamotors/vehicle-command
 (Apache-2.0), che si usa così com'è, accanto a GdAAuto.
 
+## Le moto — Zontes, NIU, Zero Motorcycles, Silence
+
+Le quattro marche di moto e scooter sono scritte da capo per `aiohttp`. Dai
+progetti qui sotto vengono gli indirizzi dei cloud, i nomi dei campi e le
+tarature delle misure; da quelli GPL e AGPL solo questi fatti, mai il codice.
+
+- **Zontes** (`marche/zontes/`): la documentazione del protocollo di
+  evoking6/zontes-app (licenza MIT, Copyright (c) 2026 zontes-app
+  contributors, <https://github.com/evoking6/zontes-app>); come fatti
+  osservati, cdcp998/Zontes_Motorcycle-ha (GPL-3.0,
+  <https://github.com/cdcp998/Zontes_Motorcycle-ha>) e
+  shiqixiaoyao/ZontesRider (<https://github.com/shiqixiaoyao/ZontesRider>):
+  l'indirizzo del cloud, l'accesso, i nomi dei campi del cruscotto, la scala
+  della tensione e delle pressioni. La conversione della posizione da GCJ-02
+  è l'algoritmo pubblico di sempre, riscritto.
+- **NIU** (`marche/niu/`): marcelwestrahome/home-assistant-niu-component
+  (Apache License 2.0, <http://www.apache.org/licenses/LICENSE-2.0>,
+  <https://github.com/marcelwestrahome/home-assistant-niu-component>) ed
+  evcc-io/evcc (MIT, <https://github.com/evcc-io/evcc>): gli indirizzi,
+  l'`app_id`, l'accesso e i nomi dei campi.
+- **Zero Motorcycles** (`marche/zero/`): evcc-io/evcc (MIT) e
+  hanscappelle/zero-motorcycles-integration (MIT,
+  <https://github.com/hanscappelle/zero-motorcycles-integration>):
+  l'indirizzo, i due comandi e i nomi dei campi.
+- **Silence** (`marche/silence/`): come fatti osservati,
+  lorenzo-deluca/homeassistant-silence (AGPL-3.0,
+  <https://github.com/lorenzo-deluca/homeassistant-silence>): l'indirizzo, la
+  chiave pubblica dell'app e i nomi dei campi.
+
 ## Gli altri progetti guardati
 
 - helix-git/ha-leapmotor-gateway: l'idea dei comandi pericolosi spenti di base.

@@ -150,7 +150,7 @@ async def _con_i_file(hass: HomeAssistant, campi: tuple[Campo, ...], dati: dict[
                 continue
             with contextlib.suppress(pem.FormatoSconosciuto):
                 cert, chiave = pem.da_pkcs12(grezzo)
-                for altro in (a for a, f in caricati.items() if not f):
+                for altro in (a for a, pieno in caricati.items() if not pieno):
                     if contenuto := chiave if pem.tipo_di(altro) == pem.CHIAVE else cert:
                         dati[altro] = contenuto
         except (OSError, ValueError) as err:
