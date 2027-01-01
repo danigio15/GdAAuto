@@ -21,7 +21,7 @@ from homeassistant.util import slugify
 from .auto import Auto, AutoHA
 from .const import DOMAIN
 from .marche import MARCHE
-from .vettura import StatoVettura
+from .vettura import MEZZO_MOTO, StatoVettura
 
 
 class EntitaGdaauto(CoordinatorEntity[Auto]):
@@ -46,6 +46,10 @@ class EntitaGdaauto(CoordinatorEntity[Auto]):
             model_id=v.modello or None,
             serial_number=None if isinstance(auto, AutoHA) else v.vin,
         )
+        # Una moto lo dice su ogni sua entità: chi la disegna (la plancia di
+        # GdAHome ha la pagina delle moto) lo legge da lì. Un'auto non dice niente.
+        if v.mezzo == MEZZO_MOTO:
+            self._attr_extra_state_attributes = {"mezzo": MEZZO_MOTO}
 
     @property
     def stato(self) -> StatoVettura | None:

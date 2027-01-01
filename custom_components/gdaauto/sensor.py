@@ -15,6 +15,7 @@ from homeassistant.components.sensor import (
 from homeassistant.const import (
     PERCENTAGE,
     EntityCategory,
+    UnitOfElectricPotential,
     UnitOfEnergy,
     UnitOfLength,
     UnitOfPower,
@@ -166,6 +167,14 @@ DESCRIZIONI: tuple[Descrizione, ...] = (
         state_class=SensorStateClass.MEASUREMENT,
         suggested_display_precision=0,
         valore=lambda s: s.carburante_percento,
+    ),
+    Descrizione(
+        key="batteria_servizio",
+        device_class=SensorDeviceClass.VOLTAGE,
+        native_unit_of_measurement=UnitOfElectricPotential.VOLT,
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=1,
+        valore=lambda s: s.batteria_servizio_v,
     ),
     Descrizione(
         key="autonomia_carburante",

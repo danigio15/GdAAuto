@@ -16,6 +16,7 @@ Ogni `Marchio` dice:
 | `nativo` | l'`ID` della marca nativa che lo serve, o niente |
 | `preimpostati` | i dati già noti del marchio, che il modulo non chiede (`{"marchio": "kia"}`, `{"app": "MyOpel"}`) |
 | `ha`, `link` | l'integrazione di Home Assistant da usare se non è nativo |
+| `mezzo` | `"auto"` (se non si dice) o `"moto"`, per moto e scooter |
 
 Un marchio che punta a una marca nativa non ancora presente passa da solo
 alla strada di Home Assistant: si può scrivere il catalogo prima della marca.
@@ -65,7 +66,9 @@ Quello che `crea_da_voce` restituisce rispetta `Marca` in
 `marche/__init__.py`: `accedi`, `vetture`, `stato`, e i comandi `chiudi`,
 `apri`, `trova`, `clima`, `ricarica`, `limite_ricarica`, `destinazione`.
 Restituisce `Vettura` e `StatoVettura` di `vettura.py`, e nient'altro della
-marca esce dalla sua cartella.
+marca esce dalla sua cartella. Una moto o uno scooter si dichiara con
+`Vettura(mezzo=MEZZO_MOTO)` (esempi: Zontes, NIU, Zero, Silence): le sue
+entità portano l'attributo `mezzo`, e chi la disegna sa che è una moto.
 
 Gli errori stanno in `marche/errori.py` e sono di tutte: `ErroreCredenziali`
 e `ErroreCertificato` fanno partire il reauth, `ErroreComando` arriva a chi

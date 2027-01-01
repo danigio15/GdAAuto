@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "GdAAuto",
-        "description": "What make is your car? If GdAAuto can read it from its cloud it signs in there; otherwise it tells you which Home Assistant integration to use, and reads it from that.",
+        "description": "What make is your car, or your motorcycle? If GdAAuto can read it from its cloud it signs in there; otherwise it tells you which Home Assistant integration to use, and reads it from that.",
         "data": {
           "marchio_scelto": "Make"
         }
@@ -206,6 +206,7 @@
         "mini": "Mini",
         "nio": "NIO",
         "nissan": "Nissan",
+        "niu": "NIU (scooter)",
         "opel": "Opel",
         "peugeot": "Peugeot",
         "polestar": "Polestar",
@@ -213,6 +214,7 @@
         "renault": "Renault",
         "rivian": "Rivian",
         "seat": "Seat",
+        "silence": "Silence (scooter)",
         "skoda": "Škoda",
         "smart": "smart",
         "subaru": "Subaru",
@@ -223,6 +225,8 @@
         "volvo": "Volvo",
         "xpeng": "Xpeng",
         "zeekr": "Zeekr",
+        "zero": "Zero Motorcycles (motorcycle)",
+        "zontes": "Zontes (motorcycle)",
         "altro": "Another make"
       }
     }
@@ -303,6 +307,9 @@
       },
       "carburante": {
         "name": "Fuel"
+      },
+      "batteria_servizio": {
+        "name": "12 V battery"
       },
       "autonomia_carburante": {
         "name": "Fuel range"

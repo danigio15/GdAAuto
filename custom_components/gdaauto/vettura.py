@@ -100,6 +100,9 @@ class StatoVettura:
     ricarica_programmata: bool | None = None
     ricarica_ora_inizio: str | None = None
     ricarica_ora_fine: str | None = None
+    #: la batteria di servizio a 12 V, in volt: su una moto è quella che fa
+    #: partire il motore, e quella che un mantenitore tiene carica d'inverno
+    batteria_servizio_v: float | None = None
     #: la potenza del riscaldatore (abitacolo e batteria), in W
     potenza_riscaldatore_w: float | None = None
     #: l'energia di oggi, divisa per dove è andata: guida, clima, il resto
@@ -172,6 +175,12 @@ class StatoVettura:
         return p if p > 0 else 0.0
 
 
+#: Che mezzo è: conta per chi lo disegna (la plancia di GdAHome ha la pagina
+#: della moto), non per come lo si legge.
+MEZZO_AUTO = "auto"
+MEZZO_MOTO = "moto"
+
+
 @dataclass
 class Vettura:
     """L'anagrafica dell'auto: chi è, di che marca, e quello che si sa adesso."""
@@ -184,6 +193,8 @@ class Vettura:
     targa: str = ""
     colore: str = ""
     condivisa: bool = False
+    #: ``MEZZO_AUTO`` o ``MEZZO_MOTO`` (moto e scooter)
+    mezzo: str = MEZZO_AUTO
     #: quello che serve solo alla marca (id interni, diritti, percorsi)
     extra: dict[str, Any] = field(default_factory=dict)
     stato: StatoVettura | None = None

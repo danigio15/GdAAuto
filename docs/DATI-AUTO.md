@@ -81,7 +81,8 @@ unità (miglia, °F, bar): chi legge converte dall'unità dello stato.
 | `in_sonno` | binary_sensor | l'auto dorme: i dati sono di quando si è addormentata | `dm.ev_in_sonno` |
 | `ultimo_aggiornamento` | sensor (timestamp) | quando l'auto ha mandato i dati | `dm.ev_ultimo_aggiornamento` |
 | `clima` | switch | accende e spegne il clima | `dm.ev_comando_clima` |
-| `carburante` | sensor (%) | serbatoio (ibride col range extender) | `dm.ev_carburante` |
+| `carburante` | sensor (%) | serbatoio (ibride col range extender, moto a benzina) | `dm.ev_carburante` |
+| `batteria_servizio` | sensor (V) | la batteria a 12 V: su una moto è quella dell'avviamento | `dm.ev_batteria_servizio` |
 | `autonomia_carburante`, `autonomia_totale` | sensor (km) | autonomia a carburante e totale | `dm.ev_autonomia_carburante`, `dm.ev_autonomia_totale` |
 
 ## Come gdanav usa i dati del consumo
@@ -106,3 +107,12 @@ Un dato nuovo entra **qui prima**, poi nelle tre: in GdAAuto con la sua
 chiave, in gdanav nel riconoscimento e nel messaggio `stato_auto`, in GdAHome
 nella casella `dm.ev_<chiave>`. La prova `tests/test_dati_auto.py` di GdAAuto
 controlla che ogni chiave della tabella esista davvero.
+
+## Le moto
+
+Una moto o uno scooter è un dispositivo come un'auto, con le stesse chiavi:
+il serbatoio è `carburante`, la batteria dell'avviamento `batteria_servizio`,
+la gomma davanti `pneumatici_ant_sx` e quella dietro `pneumatici_post_sx`.
+In più, **ogni** entità di una moto porta l'attributo `mezzo: "moto"`: chi
+disegna il veicolo lo legge da lì. Le entità di un'auto non hanno
+l'attributo.

@@ -1,4 +1,4 @@
-"""Tutti i marchi di auto elettriche, e da dove entra ognuno.
+"""Tutti i marchi di auto elettriche, e di moto e scooter connessi, e da dove entra ognuno.
 
 Chi configura sceglie il marchio. Se GdAAuto lo sa leggere dal suo cloud
 (``nativo``), parte la configurazione di quella marca, con quello che è già
@@ -27,6 +27,8 @@ class Marchio:
     #: l'integrazione di Home Assistant da usare quando non c'è (o non va) quella nativa
     ha: str = ""
     link: str = ""
+    #: ``"auto"`` o ``"moto"`` (moto e scooter): chi sceglie lo legge accanto al nome
+    mezzo: str = "auto"
 
 
 _U = "Uconnect (hass-uconnect, HACS)"
@@ -187,6 +189,15 @@ MARCHI: tuple[Marchio, ...] = (
         link=HA + "nissan_leaf",
     ),
     Marchio(
+        "niu",
+        "NIU",
+        "niu",
+        {},
+        "NIU Scooter Integration (HACS)",
+        "https://github.com/marcelwestrahome/home-assistant-niu-component",
+        mezzo="moto",
+    ),
+    Marchio(
         "opel",
         "Opel",
         "stellantis",
@@ -209,6 +220,15 @@ MARCHI: tuple[Marchio, ...] = (
     Marchio("renault", "Renault", "renault", {"marchio": "renault"}, "Renault", HA + "renault"),
     Marchio("rivian", "Rivian", "rivian", {}, "Rivian (HACS)", "https://github.com/bretterer/home-assistant-rivian"),
     Marchio("seat", "Seat", "seat_cupra", {"marchio": "seat"}, _VW, _VW_LINK),
+    Marchio(
+        "silence",
+        "Silence",
+        "silence",
+        {},
+        "Silence Scooter (HACS)",
+        "https://github.com/lorenzo-deluca/homeassistant-silence",
+        mezzo="moto",
+    ),
     Marchio(
         "skoda",
         "Škoda",
@@ -256,6 +276,24 @@ MARCHI: tuple[Marchio, ...] = (
         "xpeng", "Xpeng", "xpeng", {}, "Xpeng via Enode (HACS)", "https://github.com/mnordseth/xpeng-homeassistant"
     ),
     Marchio("zeekr", "Zeekr", "zeekr", {}, "Zeekr EV (HACS)", "https://github.com/Fryyyyy/zeekr_homeassistant"),
+    Marchio(
+        "zero",
+        "Zero Motorcycles",
+        "zero",
+        {},
+        "Zero Motorcycles (HACS)",
+        "https://github.com/hanscappelle/zero-motorcycles-integration",
+        mezzo="moto",
+    ),
+    Marchio(
+        "zontes",
+        "Zontes",
+        "zontes",
+        {},
+        "Zontes Motorcycle (HACS)",
+        "https://github.com/cdcp998/Zontes_Motorcycle-ha",
+        mezzo="moto",
+    ),
 )
 
 PER_ID: dict[str, Marchio] = {m.id: m for m in MARCHI}

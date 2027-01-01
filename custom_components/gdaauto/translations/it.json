@@ -3,7 +3,7 @@
     "step": {
       "user": {
         "title": "GdAAuto",
-        "description": "Di che marca è la tua auto? Se GdAAuto la sa leggere dal suo cloud entra da lì; se no ti dice quale integrazione di Home Assistant usare, e la legge da quella.",
+        "description": "Di che marca è la tua auto, o la tua moto? Se GdAAuto la sa leggere dal suo cloud entra da lì; se no ti dice quale integrazione di Home Assistant usare, e la legge da quella.",
         "data": {
           "marchio_scelto": "Marchio"
         }
@@ -206,6 +206,7 @@
         "mini": "Mini",
         "nio": "NIO",
         "nissan": "Nissan",
+        "niu": "NIU (scooter)",
         "opel": "Opel",
         "peugeot": "Peugeot",
         "polestar": "Polestar",
@@ -213,6 +214,7 @@
         "renault": "Renault",
         "rivian": "Rivian",
         "seat": "Seat",
+        "silence": "Silence (scooter)",
         "skoda": "Škoda",
         "smart": "smart",
         "subaru": "Subaru",
@@ -223,6 +225,8 @@
         "volvo": "Volvo",
         "xpeng": "Xpeng",
         "zeekr": "Zeekr",
+        "zero": "Zero Motorcycles (moto)",
+        "zontes": "Zontes (moto)",
         "altro": "Un'altra marca"
       }
     }
@@ -303,6 +307,9 @@
       },
       "carburante": {
         "name": "Carburante"
+      },
+      "batteria_servizio": {
+        "name": "Batteria 12 V"
       },
       "autonomia_carburante": {
         "name": "Autonomia a carburante"
