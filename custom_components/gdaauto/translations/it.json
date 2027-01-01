@@ -459,6 +459,15 @@
       "modo_ricarica": {
         "name": "Modo di ricarica"
       },
+      "capacita_stimata": {
+        "name": "Capacità stimata della batteria"
+      },
+      "salute_batteria": {
+        "name": "Salute della batteria (stima)"
+      },
+      "resistenza_batteria": {
+        "name": "Resistenza interna della batteria"
+      },
       "altri_dati": {
         "name": "Altri dati"
       }

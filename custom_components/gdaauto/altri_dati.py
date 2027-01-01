@@ -23,6 +23,7 @@ from homeassistant.const import (
 
 KWH_100KM = "kWh/100 km"
 L_100KM = "L/100 km"
+MILLIOHM = "mΩ"
 
 #: Tutto quello che la marca manda e GdAAuto non ha un'entità per dirlo: nome → valore.
 TUTTI = "altri_dati"
@@ -72,6 +73,10 @@ NUMERI: tuple[Altro, ...] = (
     Altro("energia_caricata", UnitOfEnergy.KILO_WATT_HOUR, cifre=1),
     Altro("velocita_ricarica", UnitOfSpeed.KILOMETERS_PER_HOUR, cifre=0),
     Altro("modo_ricarica", misura=False),
+    # Ricavati da GdAAuto, per chi manda volt e ampere del pacco: vedi ``salute_batteria``.
+    Altro("capacita_stimata", UnitOfEnergy.KILO_WATT_HOUR, SensorDeviceClass.ENERGY_STORAGE, cifre=1),
+    Altro("salute_batteria", PERCENTAGE, cifre=1),
+    Altro("resistenza_batteria", MILLIOHM, cifre=0),
 )
 
 #: chiave → classe, per i sì e no

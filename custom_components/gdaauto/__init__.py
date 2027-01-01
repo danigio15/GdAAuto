@@ -39,6 +39,7 @@ from .const import (
 )
 from .marche import marca
 from .marche.errori import ErroreCertificato, ErroreCredenziali, ErroreMarca
+from .salute_batteria import Magazzino
 from .vettura import Vettura
 
 PIATTAFORME = [
@@ -134,7 +135,10 @@ async def _avvia_cloud(hass: HomeAssistant, entry: GdaautoConfigEntry) -> Dati:
         vetture: list[Vettura] = await cliente.vetture()
         conto = Conto(cliente=cliente, vetture=vetture)
         auto: list[Auto] = [AutoCloud(hass, entry, conto, v, modulo) for v in vetture]
+        magazzino = Magazzino(hass, entry.entry_id)
+        await magazzino.carica()
         for a in auto:
+            a.magazzino, a.salute = magazzino, magazzino.di(a.vettura.vin)
             await a.async_config_entry_first_refresh()
     except (ErroreCredenziali, ErroreCertificato) as err:
         raise ConfigEntryAuthFailed(str(err)) from err
@@ -170,6 +174,7 @@ async def async_unload_entry(hass: HomeAssistant, entry: GdaautoConfigEntry) -> 
 async def async_remove_entry(hass: HomeAssistant, entry: GdaautoConfigEntry) -> None:
     """Tolta l'auto, via anche i suoi certificati dal disco."""
     await hass.async_add_executor_job(shutil.rmtree, cartella_certificati(hass, entry.entry_id), True)
+    await Magazzino(hass, entry.entry_id).togli()
 
 
 async def _opzioni_cambiate(hass: HomeAssistant, entry: GdaautoConfigEntry) -> None:
