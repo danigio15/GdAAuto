@@ -89,10 +89,10 @@ FERMA = (
     _voce(D.K_LATITUDINE, 41900000, "latitude"),
     _voce(D.K_LONGITUDINE, 12500000, "longitude"),
     _voce(D.K_CHIUSA[1], "true", "locked"),
-    _voce(D.K_PORTIERE[0], "2", "open_state_front_left_door"),
+    _voce(D.K_PORTIERE[0], "3", "open_state_front_left_door"),
     _voce(D.K_PORTIERE[1], "0", "open_state_rear_left_door"),
-    _voce(D.K_BAGAGLIAIO, "2", "open_state_tailgate"),
-    _voce(D.K_FINESTRINI[0], "2", "state_front_left_door_window_lifter"),
+    _voce(D.K_BAGAGLIAIO, "3", "open_state_tailgate"),
+    _voce(D.K_FINESTRINI[0], "3", "state_front_left_door_window_lifter"),
     _voce(D.K_FINESTRINI[4], "0", "state_sunroof_motor_hood_1"),
     _voce(D.K_RICARICA, "readyForCharging", "charging_state"),
     _voce(D.K_CAVO[0], "disconnected", "plug_state"),
@@ -121,8 +121,10 @@ IBRIDA = (
     _voce(D.K_FUORI_GRADI[0], "-3.5"),
     _voce(D.K_SERRATURE[0], "2"),
     _voce(D.K_SERRATURE[1], "3"),
-    _voce(D.K_PORTIERE[2], "3"),
-    _voce(D.K_FINESTRINI[1], "3"),
+    _voce(D.K_PORTIERE[0], "3"),
+    _voce(D.K_PORTIERE[2], "2"),
+    _voce(D.K_FINESTRINI[0], "3"),
+    _voce(D.K_FINESTRINI[1], "2"),
     _voce(D.K_TEMPO_RICARICA, 65535),
 )
 
@@ -142,7 +144,7 @@ def test_un_elettrica_ferma_in_garage() -> None:
     assert s.freno_stazionamento is True
     assert (s.latitudine, s.longitudine, s.posizione_con_segno) == (41.9, 12.5, True)
     assert s.chiusa is True
-    # «0» e «1» sono «non c'è» e «non si sa», non «chiuso».
+    # «3» è chiuso; «0» e «1» sono «non c'è» e «non si sa», e non contano.
     assert s.portiere_aperte is False and s.bagagliaio_aperto is False and s.finestrini_aperti is False
     assert s.stato_ricarica == StatoRicarica.NON_IN_CARICA and s.cavo_collegato is False
     assert s.potenza_ricarica_diretta_kw is None and s.tempo_ricarica_min is None
@@ -181,10 +183,30 @@ def test_un_ibrida_in_miglia_con_una_portiera_aperta() -> None:
     assert s.temperatura_esterna_c == -3.5
     # Una serratura su due è aperta: l'auto non è chiusa.
     assert s.chiusa is False
+    # Una portiera e un finestrino a «2» bastano: sono aperti.
     assert s.portiere_aperte is True and s.finestrini_aperti is True and s.bagagliaio_aperto is None
     # 65535 è «non si sa», e senza ricarica in corso il tempo non c'è.
     assert s.tempo_ricarica_min is None and s.stato_ricarica is None
     assert s.latitudine is None and s.posizione_con_segno is False
+
+
+def test_un_auto_tutta_chiusa_non_risulta_aperta() -> None:
+    """«Bagagliaio, portiere e finestrini sono chiusi»: per il portale chiuso è «3», aperto «2»."""
+    chiusa = (
+        *(_voce(k, "3") for k in D.K_PORTIERE),
+        _voce(D.K_BAGAGLIAIO, "3", "open_state_tailgate"),
+        *(_voce(k, "3") for k in D.K_FINESTRINI),
+        *(_voce(k, "2") for k in D.K_SERRATURE),
+    )
+    s = interpreta([_consegna(chiusa)])
+    assert (s.portiere_aperte, s.bagagliaio_aperto, s.finestrini_aperti) == (False, False, False)
+    assert s.chiusa is True
+    aperta = (_voce(D.K_BAGAGLIAIO, "2"), _voce(D.K_PORTIERE[3], "2"), _voce(D.K_FINESTRINI[4], "2"))
+    s = interpreta([_consegna(aperta)])
+    assert (s.portiere_aperte, s.bagagliaio_aperto, s.finestrini_aperti) == (True, True, True)
+    # Una parola che non è né l'uno né l'altro resta «non si sa».
+    s = interpreta([_consegna((_voce(D.K_BAGAGLIAIO, "true"), _voce(D.K_PORTIERE[0], "1")))])
+    assert s.bagagliaio_aperto is None and s.portiere_aperte is None
 
 
 def test_i_valori_che_non_sono_valori() -> None:

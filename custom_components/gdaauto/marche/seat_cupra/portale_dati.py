@@ -264,14 +264,32 @@ def _bool(voce: dict[str, Any] | None) -> bool | None:
     return None
 
 
-def _stato_di_un_apribile(voce: dict[str, Any] | None, si: str) -> bool | None:
-    """Serrature, portiere e finestrini: un numero. ``0`` e ``1`` sono «non c'è» e «non si sa»."""
+def _chiusa_a_chiave(voce: dict[str, Any] | None) -> bool | None:
+    """Una serratura: ``2`` è chiusa a chiave. ``0`` e ``1`` sono «non c'è» e «non si sa»."""
     testo = _testo(voce).lower()
     if not testo or testo in ("0", "1", "unsupported", "invalid"):
         return None
     if testo in ("true", "false"):
         return testo == "true"
-    return testo == si
+    return testo in ("2", "locked")
+
+
+def _aperto(voce: dict[str, Any] | None) -> bool | None:
+    """Portiere, bagagliaio e finestrini: ``3`` è chiuso, ``2`` aperto.
+
+    È il contrario delle serrature, dove ``2`` è «chiusa a chiave». ``0`` e
+    ``1`` sono «non c'è» e «non si sa». Un numero che non è ``3`` vuol dire
+    che chiuso non è: per un'auto è meglio dire «aperto» una volta di troppo
+    che «chiuso» quando non lo è.
+    """
+    testo = _testo(voce).lower()
+    if not testo or testo in ("0", "1", "unsupported", "invalid"):
+        return None
+    if testo in ("3", "closed"):
+        return False
+    if testo in ("2", "open") or testo.isdigit():
+        return True
+    return None
 
 
 def _tutte(voci: list[bool | None]) -> bool | None:
@@ -382,10 +400,10 @@ def interpreta(consegne: list[Consegna]) -> StatoVettura:
 
     s.chiusa = _bool(c.dura(*K_CHIUSA))
     if s.chiusa is None:
-        s.chiusa = _tutte([_stato_di_un_apribile(c.dura(k), "2") for k in K_SERRATURE])
-    s.portiere_aperte = _una([_stato_di_un_apribile(c.dura(k), "3") for k in K_PORTIERE])
-    s.bagagliaio_aperto = _stato_di_un_apribile(c.dura(K_BAGAGLIAIO), "3")
-    s.finestrini_aperti = _una([_stato_di_un_apribile(c.dura(k), "3") for k in K_FINESTRINI])
+        s.chiusa = _tutte([_chiusa_a_chiave(c.dura(k)) for k in K_SERRATURE])
+    s.portiere_aperte = _una([_aperto(c.dura(k)) for k in K_PORTIERE])
+    s.bagagliaio_aperto = _aperto(c.dura(K_BAGAGLIAIO))
+    s.finestrini_aperti = _una([_aperto(c.dura(k)) for k in K_FINESTRINI])
 
     # La ricarica cambia in fretta: vale solo quella del file più nuovo.
     ricarica = _testo(c.adesso(K_RICARICA)).lower()
