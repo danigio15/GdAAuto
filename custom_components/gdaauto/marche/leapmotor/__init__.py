@@ -201,3 +201,24 @@ __all__ = [
     "crea_da_voce",
     "prova_accesso",
 ]
+
+
+#: Quanto vale il 100 % da nuova, in kWh utili: serve a dire la salute in percento. Sono le cifre che
+#: usa la comunità (leapmotor-mate), non della casa: dove il pacco non si riconosce, non si dice.
+_DA_NUOVA_B10 = (55.0, 65.0)
+_DA_NUOVA_T03 = 36.0
+#: La B10 ha due pacchi: li distingue l'autonomia nominale a batteria piena, 361 o 434 km.
+_B10_GRANDE_DA_KM = 400
+
+
+def capacita_da_nuova(vettura: Any, stato: Any) -> float | None:
+    modello = str(vettura.modello or "").upper()
+    if "T03" in modello:
+        return _DA_NUOVA_T03
+    if "B10" not in modello:
+        return None
+    # A batteria bassa il conto è grossolano: si fa una volta con la carica buona, e si ricorda.
+    if stato.autonomia_nominale_km and stato.batteria and stato.batteria >= 30:
+        pieno = stato.autonomia_nominale_km / stato.batteria * 100
+        vettura.extra["da_nuova_kwh"] = _DA_NUOVA_B10[pieno >= _B10_GRANDE_DA_KM]
+    return vettura.extra.get("da_nuova_kwh")

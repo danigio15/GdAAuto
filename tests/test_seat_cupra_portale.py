@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 from collections.abc import AsyncGenerator, Iterator
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
@@ -22,6 +23,7 @@ import pytest
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.gdaauto import diagnostics
+from custom_components.gdaauto.altri_dati import TUTTI
 from custom_components.gdaauto.const import CONF_FONTE, CONF_MARCA, CONF_MARCHIO, DOMAIN, FONTE_CLOUD
 from custom_components.gdaauto.marche import seat_cupra
 from custom_components.gdaauto.marche.base import ACCESSO_CAMPI, ACCESSO_CODICE_BROWSER
@@ -89,14 +91,16 @@ FERMA = (
     _voce(D.K_LATITUDINE, 41900000, "latitude"),
     _voce(D.K_LONGITUDINE, 12500000, "longitude"),
     _voce(D.K_CHIUSA[1], "true", "locked"),
-    _voce(D.K_PORTIERE[0], "2", "open_state_front_left_door"),
+    _voce(D.K_PORTIERE[0], "3", "open_state_front_left_door"),
     _voce(D.K_PORTIERE[1], "0", "open_state_rear_left_door"),
-    _voce(D.K_BAGAGLIAIO, "2", "open_state_tailgate"),
-    _voce(D.K_FINESTRINI[0], "2", "state_front_left_door_window_lifter"),
+    _voce(D.K_BAGAGLIAIO, "3", "open_state_tailgate"),
+    _voce(D.K_FINESTRINI[0], "3", "state_front_left_door_window_lifter"),
     _voce(D.K_FINESTRINI[4], "0", "state_sunroof_motor_hood_1"),
     _voce(D.K_RICARICA, "readyForCharging", "charging_state"),
     _voce(D.K_CAVO[0], "disconnected", "plug_state"),
     _voce(D.K_CONSUMO_MEDIO, 168, "long_term_data_average_electr_engine_consumption"),
+    _voce(D.K_COFANO, "3", "open_state_bonnet"),
+    _voce(D.K_TAGLIANDO_KM, "-12000", "maintenance_interval_distance_to_inspection"),
     _voce("00000000-aaaa-bbbb-cccc-000000000001", "7", "campo_che_non_conosciamo"),
 )
 
@@ -107,6 +111,7 @@ IN_CARICA = (
     _voce(D.K_POTENZA_RICARICA, 110, "charging_power"),
     _voce(D.K_TEMPO_RICARICA, 95, "remaining_charging_time"),
     _voce(D.K_CAVO[0], "connected", "plug_state"),
+    _voce("00000000-aaaa-bbbb-cccc-000000000009", "manuale", "qualcosa_in_piu"),
 )
 
 #: Un'ibrida alla spina, con le distanze in miglia e una portiera aperta.
@@ -121,8 +126,10 @@ IBRIDA = (
     _voce(D.K_FUORI_GRADI[0], "-3.5"),
     _voce(D.K_SERRATURE[0], "2"),
     _voce(D.K_SERRATURE[1], "3"),
-    _voce(D.K_PORTIERE[2], "3"),
-    _voce(D.K_FINESTRINI[1], "3"),
+    _voce(D.K_PORTIERE[0], "3"),
+    _voce(D.K_PORTIERE[2], "2"),
+    _voce(D.K_FINESTRINI[0], "3"),
+    _voce(D.K_FINESTRINI[1], "2"),
     _voce(D.K_TEMPO_RICARICA, 65535),
 )
 
@@ -142,7 +149,7 @@ def test_un_elettrica_ferma_in_garage() -> None:
     assert s.freno_stazionamento is True
     assert (s.latitudine, s.longitudine, s.posizione_con_segno) == (41.9, 12.5, True)
     assert s.chiusa is True
-    # «0» e «1» sono «non c'è» e «non si sa», non «chiuso».
+    # «3» è chiuso; «0» e «1» sono «non c'è» e «non si sa», e non contano.
     assert s.portiere_aperte is False and s.bagagliaio_aperto is False and s.finestrini_aperti is False
     assert s.stato_ricarica == StatoRicarica.NON_IN_CARICA and s.cavo_collegato is False
     assert s.potenza_ricarica_diretta_kw is None and s.tempo_ricarica_min is None
@@ -181,10 +188,143 @@ def test_un_ibrida_in_miglia_con_una_portiera_aperta() -> None:
     assert s.temperatura_esterna_c == -3.5
     # Una serratura su due è aperta: l'auto non è chiusa.
     assert s.chiusa is False
+    # Una portiera e un finestrino a «2» bastano: sono aperti.
     assert s.portiere_aperte is True and s.finestrini_aperti is True and s.bagagliaio_aperto is None
     # 65535 è «non si sa», e senza ricarica in corso il tempo non c'è.
     assert s.tempo_ricarica_min is None and s.stato_ricarica is None
     assert s.latitudine is None and s.posizione_con_segno is False
+
+
+def test_un_auto_tutta_chiusa_non_risulta_aperta() -> None:
+    """«Bagagliaio, portiere e finestrini sono chiusi»: per il portale chiuso è «3», aperto «2»."""
+    chiusa = (
+        *(_voce(k, "3") for k in D.K_PORTIERE),
+        _voce(D.K_BAGAGLIAIO, "3", "open_state_tailgate"),
+        *(_voce(k, "3") for k in D.K_FINESTRINI),
+        *(_voce(k, "2") for k in D.K_SERRATURE),
+    )
+    s = interpreta([_consegna(chiusa)])
+    assert (s.portiere_aperte, s.bagagliaio_aperto, s.finestrini_aperti) == (False, False, False)
+    assert s.chiusa is True
+    aperta = (_voce(D.K_BAGAGLIAIO, "2"), _voce(D.K_PORTIERE[3], "2"), _voce(D.K_FINESTRINI[4], "2"))
+    s = interpreta([_consegna(aperta)])
+    assert (s.portiere_aperte, s.bagagliaio_aperto, s.finestrini_aperti) == (True, True, True)
+    # Una parola che non è né l'uno né l'altro resta «non si sa».
+    s = interpreta([_consegna((_voce(D.K_BAGAGLIAIO, "true"), _voce(D.K_PORTIERE[0], "1")))])
+    assert s.bagagliaio_aperto is None and s.portiere_aperte is None
+
+
+def _scatola(**parametri: Any) -> str:
+    """Un rapporto della centralina come lo mette il portale dentro un campo: JSON in base64."""
+    rapporto = {
+        "DiagnosticData": [
+            {
+                "DiagNodeStatus": "Success",
+                "DataObjects": [
+                    {
+                        "Result": "Success",
+                        "Values": [
+                            {
+                                "ParamShortName": "Param_DataRecor",
+                                "Structure": [{"ParamShortName": k, "Value": str(v)} for k, v in parametri.items()],
+                            }
+                        ],
+                    }
+                ],
+            }
+        ]
+    }
+    return base64.b64encode(json.dumps(rapporto).encode()).decode()
+
+
+def test_tutto_quello_che_il_portale_dice_in_piu() -> None:
+    """«Ce ne sono molti di più»: cofano, tagliando, viaggi, la batteria da vicino, e il resto così com'è."""
+    numeri = {nome: chiave for chiave, (nome, _, _, _) in D._NUMERI.items()}
+    voci = (
+        _voce(D.K_COFANO, "3", "open_state_bonnet"),
+        _voce(D.K_TETTO, "2", "state_sunroof_motor_hood_1"),
+        _voce(D.K_LUCI_POSIZIONE[0], "2", "parking_lights_state"),
+        _voce(D.K_LUCI_POSIZIONE[1], "4", "parking_lights_left"),
+        _voce(D.K_TAGLIANDO_KM, "-12000"),
+        _voce(D.K_TAGLIANDO_GIORNI, "-210"),
+        _voce(D.K_OLIO_KM, "-8000"),
+        _voce(D.K_OLIO_GIORNI, "15"),
+        _voce(numeri["ultimo_viaggio_distanza"], 24),
+        _voce(numeri["ultimo_viaggio_durata"], 31),
+        _voce(numeri["ultimo_viaggio_velocita_media"], 46),
+        _voce(numeri["ultimo_viaggio_consumo"], 172),
+        _voce(numeri["ultimo_viaggio_consumo_carburante"], 48),
+        _voce(numeri["rifornimento_distanza"], 410),
+        _voce(numeri["lungo_periodo_distanza"], 5300),
+        _voce(numeri["consumo_medio_carburante"], 51),
+        _voce(numeri["velocita_media"], 999),
+        _voce(numeri["altitudine"], 120),
+        _voce(numeri["direzione"], 270),
+        _voce(numeri["olio"], "62.5"),
+        _voce(numeri["autonomia_adblue"], 4200),
+        _voce(numeri["temperatura_batteria_minima"], "18.5"),
+        _voce(numeri["temperatura_batteria_massima"], "21"),
+        _voce(numeri["carica_obiettivo"], 80),
+        _voce(numeri["energia_caricata"], "6.4"),
+        _voce(D.K_MODO_RICARICA[1], "manual"),
+        _voce(D.K_TENSIONE, "352400 Unit_MilliVolt"),
+        _voce(D.K_CORRENTE, "-12.5 Unit_Amper"),
+        _voce(D.K_CAPACITA, 770),
+        _voce(D.K_ENERGIA_RESIDUA, 385),
+        _voce(D.K_BATTERIA_ALTRE[0], 50, "state_of_charge_2"),
+        _voce(D.K_SCATOLA_12V, _scatola(Param_BatteStateOfCharg=86, Param_BatteVolta="12.6") + " Unit_None"),
+        _voce(D.K_SCATOLA_ARIA, _scatola(Param_RelatHumid="64.0")),
+        _voce("00000000-aaaa-bbbb-cccc-000000000001", "7", "campo_che_non_conosciamo"),
+        _voce("00000000-aaaa-bbbb-cccc-000000000002", "acceso", "stato_di_qualcosa"),
+        _voce("00000000-aaaa-bbbb-cccc-000000000003", "41900000", "last_known_latitude"),
+        _voce("00000000-aaaa-bbbb-cccc-000000000004", "x" * 200, "una_scatola_che_non_si_apre"),
+    )
+    s = interpreta([_consegna(voci)])
+    a = s.altri
+    assert (a["cofano"], a["tetto"], a["luci_posizione"]) == (False, True, True)
+    # Il portale li manda col segno meno finché mancano; uno già scaduto resta negativo.
+    assert (a["tagliando_distanza"], a["tagliando_giorni"]) == (12000, 210)
+    assert (a["cambio_olio_distanza"], a["cambio_olio_giorni"]) == (8000, -15)
+    assert (a["ultimo_viaggio_distanza"], a["ultimo_viaggio_durata"], a["ultimo_viaggio_velocita_media"]) == (
+        24,
+        31,
+        46,
+    )
+    # I consumi arrivano in decimi.
+    assert (a["ultimo_viaggio_consumo"], a["ultimo_viaggio_consumo_carburante"]) == (17.2, 4.8)
+    assert (a["rifornimento_distanza"], a["lungo_periodo_distanza"], a["consumo_medio_carburante"]) == (410, 5300, 5.1)
+    # 999 km/h non è una velocità: non si dice.
+    assert "velocita_media" not in a
+    assert (a["altitudine"], a["direzione"], a["olio"], a["autonomia_adblue"]) == (120, 270, 62.5, 4200)
+    assert (a["temperatura_batteria_minima"], a["temperatura_batteria_massima"]) == (18.5, 21)
+    assert (a["carica_obiettivo"], a["energia_caricata"], a["modo_ricarica"]) == (80, 6.4, "manual")
+    # La batteria da vicino va nei campi di sempre: millivolt in volt, decimi di kWh in kWh.
+    assert (s.tensione_v, s.corrente_a) == (352.4, -12.5)
+    assert (s.capacita_batteria_kwh, s.energia_residua_kwh) == (77.0, 38.5)
+    # Senza una temperatura sua, quella della batteria è del modulo più freddo; e la carica ha più nomi.
+    assert s.temperatura_batteria_c == 18.5 and s.batteria == 50
+    # Dentro le scatole: la batteria a 12 V e l'umidità.
+    assert (a["batteria_servizio_carica"], a["umidita_esterna"], s.batteria_servizio_v) == (86, 64, 12.6)
+    # Il resto c'è tutto, col suo nome: meno la posizione e quello che non è un valore da leggere.
+    assert a[TUTTI] == {"campo_che_non_conosciamo": "7", "stato_di_qualcosa": "acceso"}
+
+
+def test_la_ricarica_detta_negli_altri_modi() -> None:
+    voci = (
+        _voce(D.K_RICARICA, "charging"),
+        _voce(D.K_POTENZA_RICARICA_KW, "7.2"),
+        _voce(D.K_TEMPO_RICARICA, 65535),
+        _voce(D.K_TEMPO_RICARICA_ALTRI[0], "5400s"),
+    )
+    s = interpreta([_consegna(voci)])
+    assert (s.potenza_ricarica_diretta_kw, s.tempo_ricarica_min) == (7.2, 90)
+    s = interpreta([_consegna((_voce(D.K_RICARICA, "charging"), _voce(D.K_TEMPO_RICARICA_ALTRI[1], "45 min")))])
+    assert s.tempo_ricarica_min == 45
+    # Una scatola rotta, o di una centralina che non ha risposto, non dice niente e non rompe niente.
+    rotta = (_voce(D.K_SCATOLA_12V, "non è base64"), _voce(D.K_SCATOLA_ARIA, base64.b64encode(b"[1, 2]").decode()))
+    assert interpreta([_consegna(rotta)]).altri == {}
+    # Chi non manda niente in più non vede niente di nuovo.
+    assert interpreta([_consegna(IN_CARICA[:5])]).altri == {}
 
 
 def test_i_valori_che_non_sono_valori() -> None:
@@ -873,6 +1013,14 @@ async def test_configurare_una_cupra_dal_portale(
     # aggiunge: usa il filo già entrato di chi ha configurato.
     assert portale.entrate == 2
     assert hass.states.get("binary_sensor.cupra_born_in_carica").state == "on"
+    # Quello che il portale dice in più ha le sue entità: il cofano chiuso, i chilometri al tagliando.
+    assert hass.states.get("binary_sensor.cupra_born_cofano").state == "off"
+    assert hass.states.get("sensor.cupra_born_tagliando_distanza").state == "12000"
+    # E quello che non dice non ne ha.
+    assert hass.states.get("sensor.cupra_born_olio") is None
+    # Il resto del file si vede tutto in un'entità sola: quanti sono, e negli attributi uno per uno.
+    altri = hass.states.get("sensor.cupra_born_altri_dati")
+    assert altri.state == "1" and altri.attributes["qualcosa_in_piu"] == "manuale"
     # Si legge soltanto: niente serratura da comandare, niente clima.
     assert hass.states.get("lock.cupra_born_serratura") is None
     assert hass.states.get("switch.cupra_born_clima") is None
@@ -884,7 +1032,7 @@ async def test_configurare_una_cupra_dal_portale(
     assert PASSWORD not in testo and EMAIL not in testo and TELAIO not in testo
     assert diagnosi["dati"]["password"] == REDACTED and diagnosi["dati"]["email"] == REDACTED
     assert diagnosi["dati"]["strada"] == "portale" and diagnosi["auto"][0]["comandi"] == []
-    assert diagnosi["auto"][0]["stato"]["grezzo"] == {"portale": {"campi": 5, "altri": []}}
+    assert diagnosi["auto"][0]["stato"]["grezzo"] == {"portale": {"campi": 6, "altri": ["qualcosa_in_piu"]}}
 
     # La stessa auto due volte no.
     r = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})

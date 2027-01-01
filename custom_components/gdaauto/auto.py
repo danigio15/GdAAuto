@@ -58,6 +58,7 @@ from .const import (
     TENUTA_DATI,
 )
 from .marche.errori import ErroreCertificato, ErroreComando, ErroreCredenziali, ErroreMarca, ErrorePin
+from .salute_batteria import Magazzino, SaluteBatteria
 from .vettura import MemoriaEmisfero, StatoRicarica, StatoVettura, Vettura
 
 _LOGGER = logging.getLogger(__name__)
@@ -81,6 +82,17 @@ class Auto(DataUpdateCoordinator[StatoVettura]):
             ),
         )
         self.vettura = vettura
+        #: il conto della salute della batteria, per chi manda volt e ampere del pacco
+        self.salute: SaluteBatteria | None = None
+        self.magazzino: Magazzino | None = None
+
+    def _conta_la_salute(self, stato: StatoVettura, da_nuova_kwh: float | None = None) -> None:
+        """Aggiunge la lettura al conto della batteria, e mette nello stato quello che se ne ricava."""
+        if self.salute is None:
+            return
+        if self.salute.passa(stato) and self.magazzino is not None:
+            self.magazzino.salva()
+        stato.altri.update(self.salute.valori(da_nuova_kwh))
 
     # --- i comandi --------------------------------------------------------
 
@@ -184,6 +196,8 @@ class AutoCloud(Auto):
         self._primo_rifiuto = None
         self.conto.emisfero.correggi(self.vettura.vin, stato)
         self.vettura.stato = stato
+        da_nuova = getattr(self._modulo, "capacita_da_nuova", None)
+        self._conta_la_salute(stato, da_nuova(self.vettura, stato) if da_nuova else None)
         self.update_interval = self._ritmo(stato)
         return stato
 

@@ -264,6 +264,45 @@ async def test_la_diagnostica_non_ha_segreti(hass: HomeAssistant, cliente: Finto
         assert segreto not in testo
 
 
+async def test_la_salute_della_batteria_ha_le_sue_entita_e_si_ricorda(
+    hass: HomeAssistant, cliente: FintoCliente, hass_storage: dict[str, Any]
+) -> None:
+    voce = await _installa(hass, _voce_cloud())
+    grande = next(a for a in voce.runtime_data.auto if a.vettura.vin == B10_VIN)
+    # Prima delle ricariche non c'è niente da dire, e l'entità non c'è.
+    assert hass.states.get("sensor.grande_capacita_stimata") is None
+    # Due ricariche seguite: 31 kWh per 50 punti, 62 kWh al 100 %.
+    grande.salute.ricariche += [
+        {"quando": "2026-10-28T20:00:00+00:00", "kwh": 12.4, "punti": 20.0, "gradi": 18.0},
+        {"quando": "2026-10-29T20:00:00+00:00", "kwh": 18.6, "punti": 30.0, "gradi": 19.0},
+    ]
+    grande.magazzino.salva()
+    await grande.async_refresh()
+    await hass.async_block_till_done()
+    assert hass.states.get("sensor.grande_capacita_stimata").state == "62"
+    # Dopo un riavvio il conto è quello di prima; e nel file il telaio non c'è.
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=90))
+    await hass.async_block_till_done()
+    salvato = hass_storage[f"{DOMAIN}.salute.{voce.entry_id}"]["data"]
+    assert B10_VIN not in str(salvato) and T03_VIN not in str(salvato)
+    assert await hass.config_entries.async_reload(voce.entry_id)
+    await hass.async_block_till_done()
+    assert hass.states.get("sensor.grande_capacita_stimata").state == "62"
+    # Tolta la voce, via anche il conto.
+    assert await hass.config_entries.async_remove(voce.entry_id)
+    await hass.async_block_till_done()
+    assert f"{DOMAIN}.salute.{voce.entry_id}" not in hass_storage
+
+
+def test_la_diagnostica_non_dice_qual_e_l_apparecchio() -> None:
+    """Nella configurazione che il cloud manda c'è l'indirizzo della scheda di rete dell'auto: non esce."""
+    from custom_components.gdaauto.diagnostics import _togli
+
+    grezzo = {"config": {"4": {"mac": "02AABBCCDDEE", "version": "2.0"}}, "ICCID": "8939000000000000001"}
+    pulito = _togli(grezzo)
+    assert pulito == {"config": {"4": {"mac": "**REDACTED**", "version": "2.0"}}, "ICCID": "**REDACTED**"}
+
+
 # --- da un'integrazione che c'è già ------------------------------------------------
 
 

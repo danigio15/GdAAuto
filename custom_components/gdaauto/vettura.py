@@ -117,6 +117,9 @@ class StatoVettura:
     ultima_ricarica_tipo: str | None = None
     ultima_ricarica_inizio: datetime | None = None
     ultima_ricarica_fine: datetime | None = None
+    #: quello che solo qualche marca dice (cofano, tagliando, ultimo viaggio…):
+    #: chiave dell'entità → valore. Le chiavi sono in ``altri_dati.py``.
+    altri: dict[str, Any] = field(default_factory=dict)
     grezzo: dict[str, Any] = field(default_factory=dict)
 
     # --- quello che si ricava --------------------------------------------

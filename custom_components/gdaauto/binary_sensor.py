@@ -14,6 +14,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import GdaautoConfigEntry
+from .altri_dati import SI_NO
 from .auto import Auto
 from .const import COMANDO_CHIUDI
 from .entita import EntitaGdaauto, Voce, aggiungi_quando_pronte
@@ -56,6 +57,11 @@ DESCRIZIONI: tuple[Descrizione, ...] = (
         key="serratura",
         device_class=BinarySensorDeviceClass.LOCK,
         valore=lambda s: None if s.chiusa is None else not s.chiusa,
+    ),
+    # Quello che solo qualche marca dice: cofano, tetto, luci di posizione.
+    *(
+        Descrizione(key=chiave, device_class=classe, valore=lambda s, c=chiave: s.altri.get(c))
+        for chiave, classe in SI_NO
     ),
 )
 

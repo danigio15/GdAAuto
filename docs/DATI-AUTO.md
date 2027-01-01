@@ -85,6 +85,39 @@ unità (miglia, °F, bar): chi legge converte dall'unità dello stato.
 | `batteria_servizio` | sensor (V) | la batteria a 12 V: su una moto è quella dell'avviamento | `dm.ev_batteria_servizio` |
 | `autonomia_carburante`, `autonomia_totale` | sensor (km) | autonomia a carburante e totale | `dm.ev_autonomia_carburante`, `dm.ev_autonomia_totale` |
 
+## In più, quando la marca lo dice
+
+Dati che solo qualche marca manda (per ora il portale dati europeo di SEAT e
+CUPRA; i volt e gli ampere anche altre). Ogni entità nasce solo se la sua auto
+manda quel dato. gdanav e GdAHome non li usano ancora: non hanno una casella.
+
+| Chiave | Dominio | Cosa | GdAHome |
+| --- | --- | --- | --- |
+| `tensione_batteria`, `corrente_batteria` | sensor (V, A) | la batteria di trazione: volt e ampere del pacco | — |
+| `temperatura_batteria_minima`, `temperatura_batteria_massima` | sensor (°C) | il modulo più freddo e il più caldo della batteria | — |
+| `carica_obiettivo` | sensor (%) | fin dove carica l'auto, quando si legge soltanto | — |
+| `energia_caricata`, `velocita_ricarica` | sensor (kWh, km/h) | la ricarica in corso: energia entrata, chilometri guadagnati all'ora | — |
+| `modo_ricarica` | sensor | il modo di ricarica, come lo chiama la marca | — |
+| `capacita_stimata` | sensor | **ricavata da GdAAuto**: quanti kWh vale il 100 %, dall'energia entrata nel pacco nelle ultime ricariche divisa per i punti di carica guadagnati. C'è dopo le prime ricariche seguite (almeno 30 punti in tutto) | — |
+| `salute_batteria` | sensor | **ricavata**: la capacità stimata sul valore da nuova, in percento; solo per i modelli di cui si sa il valore da nuova | — |
+| `resistenza_batteria` | sensor | **ricavata**: la resistenza interna del pacco in mΩ, dai salti di corrente tra due letture vicine; sale quando le celle invecchiano, e col freddo | — |
+| `batteria_servizio_carica` | sensor (%) | la carica della batteria a 12 V | — |
+| `cofano`, `tetto` | binary_sensor | cofano e tetto apribile aperti | — |
+| `luci_posizione` | binary_sensor | luci di posizione accese | — |
+| `altitudine`, `direzione` | sensor (m, °) | a che quota è l'auto e verso dove guarda | — |
+| `umidita_esterna` | sensor (%) | umidità dell'aria fuori | — |
+| `olio` | sensor (%) | livello dell'olio | — |
+| `tagliando_distanza`, `tagliando_giorni` | sensor (km, giorni) | quanto manca al tagliando (negativo: è scaduto) | — |
+| `cambio_olio_distanza`, `cambio_olio_giorni` | sensor (km, giorni) | quanto manca al cambio dell'olio | — |
+| `autonomia_adblue` | sensor (km) | autonomia dell'AdBlue | — |
+| `consumo_medio_carburante`, `velocita_media` | sensor (L/100 km, km/h) | medie di lungo periodo | — |
+| `lungo_periodo_distanza`, `lungo_periodo_durata` | sensor (km, min) | strada e tempo del conteggio di lungo periodo | — |
+| `ultimo_viaggio_distanza`, `ultimo_viaggio_durata`, `ultimo_viaggio_velocita_media` | sensor (km, min, km/h) | l'ultimo viaggio | — |
+| `ultimo_viaggio_consumo`, `ultimo_viaggio_consumo_carburante` | sensor (kWh/100 km, L/100 km) | i consumi dell'ultimo viaggio | — |
+| `rifornimento_distanza`, `rifornimento_durata`, `rifornimento_velocita_media` | sensor (km, min, km/h) | dall'ultimo rifornimento | — |
+| `rifornimento_consumo`, `rifornimento_consumo_carburante` | sensor (kWh/100 km, L/100 km) | i consumi dall'ultimo rifornimento | — |
+| `altri_dati` | sensor | quanti altri dati manda la marca; negli attributi ci sono tutti, col nome e il valore che hanno nel file (mai la posizione) | — |
+
 ## Come gdanav usa i dati del consumo
 
 - **`energia_kwh`** al posto della percentuale: un decimo di kWh invece

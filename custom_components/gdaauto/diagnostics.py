@@ -27,7 +27,8 @@ _DA_TOGLIERE = chiavi_da_redigere() | {
 
 #: Nei dati grezzi dei cloud la posizione ha mille nomi: «Latitude», «gpsLatitude», «lat»…
 _POSIZIONE = ("latitud", "longitud")
-_CORTE = {"lat", "lon", "lng", "vin"}
+#: E i numeri che dicono qual è l'apparecchio: l'indirizzo della scheda di rete dell'auto, la SIM.
+_CORTE = {"lat", "lon", "lng", "vin", "mac", "imei", "imsi", "iccid"}
 
 
 def _da_togliere(chiave: object) -> bool:

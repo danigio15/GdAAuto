@@ -15,6 +15,7 @@ from homeassistant.components.sensor import (
 from homeassistant.const import (
     PERCENTAGE,
     EntityCategory,
+    UnitOfElectricCurrent,
     UnitOfElectricPotential,
     UnitOfEnergy,
     UnitOfLength,
@@ -28,6 +29,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import GdaautoConfigEntry
+from .altri_dati import NUMERI, TUTTI
 from .auto import Auto
 from .entita import EntitaGdaauto, Voce, aggiungi_quando_pronte
 from .vettura import Marcia, StatoRicarica, StatoVettura
@@ -289,6 +291,43 @@ DESCRIZIONI: tuple[Descrizione, ...] = (
         entity_category=EntityCategory.DIAGNOSTIC,
         valore=lambda s: s.letto,
     ),
+    # La batteria di trazione vista da vicino: i volt e gli ampere del pacco.
+    Descrizione(
+        key="tensione_batteria",
+        device_class=SensorDeviceClass.VOLTAGE,
+        native_unit_of_measurement=UnitOfElectricPotential.VOLT,
+        state_class=SensorStateClass.MEASUREMENT,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        suggested_display_precision=1,
+        valore=lambda s: s.tensione_v,
+    ),
+    Descrizione(
+        key="corrente_batteria",
+        device_class=SensorDeviceClass.CURRENT,
+        native_unit_of_measurement=UnitOfElectricCurrent.AMPERE,
+        state_class=SensorStateClass.MEASUREMENT,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        suggested_display_precision=1,
+        valore=lambda s: s.corrente_a,
+    ),
+    # Quello che solo qualche marca dice: ognuno nasce se la sua auto lo manda.
+    *(
+        Descrizione(
+            key=a.chiave,
+            device_class=a.classe,
+            native_unit_of_measurement=a.unita,
+            state_class=SensorStateClass.MEASUREMENT if a.misura else None,
+            suggested_display_precision=a.cifre,
+            valore=lambda s, c=a.chiave: s.altri.get(c),
+        )
+        for a in NUMERI
+    ),
+    # Tutto il resto che la marca manda: quanti sono, e negli attributi uno per uno.
+    Descrizione(
+        key=TUTTI,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        valore=lambda s: len(s.altri[TUTTI]) if s.altri.get(TUTTI) else None,
+    ),
 )
 
 
@@ -321,3 +360,11 @@ class SensoreGdaauto(EntitaGdaauto, SensorEntity):
         if isinstance(valore, float) and valore.is_integer():
             return int(valore)
         return valore
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        attributi = super().extra_state_attributes
+        s = self.stato
+        if self.entity_description.key != TUTTI or s is None:
+            return attributi
+        return {**(attributi or {}), **(s.altri.get(TUTTI) or {})}

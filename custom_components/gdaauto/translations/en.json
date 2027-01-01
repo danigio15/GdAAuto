@@ -362,6 +362,114 @@
       },
       "capacita_batteria": {
         "name": "Battery capacity"
+      },
+      "tensione_batteria": {
+        "name": "Battery voltage"
+      },
+      "corrente_batteria": {
+        "name": "Battery current"
+      },
+      "altitudine": {
+        "name": "Altitude"
+      },
+      "direzione": {
+        "name": "Heading"
+      },
+      "olio": {
+        "name": "Oil level"
+      },
+      "tagliando_distanza": {
+        "name": "Distance to service"
+      },
+      "tagliando_giorni": {
+        "name": "Days to service"
+      },
+      "cambio_olio_distanza": {
+        "name": "Distance to oil change"
+      },
+      "cambio_olio_giorni": {
+        "name": "Days to oil change"
+      },
+      "autonomia_adblue": {
+        "name": "AdBlue range"
+      },
+      "consumo_medio_carburante": {
+        "name": "Average fuel consumption"
+      },
+      "velocita_media": {
+        "name": "Average speed"
+      },
+      "lungo_periodo_distanza": {
+        "name": "Long-term distance"
+      },
+      "lungo_periodo_durata": {
+        "name": "Long-term duration"
+      },
+      "ultimo_viaggio_distanza": {
+        "name": "Last trip distance"
+      },
+      "ultimo_viaggio_durata": {
+        "name": "Last trip duration"
+      },
+      "ultimo_viaggio_velocita_media": {
+        "name": "Last trip average speed"
+      },
+      "ultimo_viaggio_consumo": {
+        "name": "Last trip consumption"
+      },
+      "ultimo_viaggio_consumo_carburante": {
+        "name": "Last trip fuel consumption"
+      },
+      "rifornimento_distanza": {
+        "name": "Distance since refuelling"
+      },
+      "rifornimento_durata": {
+        "name": "Duration since refuelling"
+      },
+      "rifornimento_velocita_media": {
+        "name": "Average speed since refuelling"
+      },
+      "rifornimento_consumo": {
+        "name": "Consumption since refuelling"
+      },
+      "rifornimento_consumo_carburante": {
+        "name": "Fuel consumption since refuelling"
+      },
+      "temperatura_batteria_minima": {
+        "name": "Battery minimum temperature"
+      },
+      "temperatura_batteria_massima": {
+        "name": "Battery maximum temperature"
+      },
+      "batteria_servizio_carica": {
+        "name": "12 V battery charge"
+      },
+      "umidita_esterna": {
+        "name": "Outside humidity"
+      },
+      "carica_obiettivo": {
+        "name": "Target charge"
+      },
+      "energia_caricata": {
+        "name": "Energy charged"
+      },
+      "velocita_ricarica": {
+        "name": "Charging speed"
+      },
+      "modo_ricarica": {
+        "name": "Charging mode"
+      },
+      "capacita_stimata": {
+        "name": "Estimated battery capacity"
+      },
+      "salute_batteria": {
+        "name": "Battery health (estimate)"
+      },
+      "resistenza_batteria": {
+        "name": "Battery internal resistance"
+      },
+      "altri_dati": {
+        "name": "Other data"
       }
     },
     "binary_sensor": {
@@ -418,6 +526,15 @@
       },
       "sbrinamento": {
         "name": "Windscreen defrost"
+      },
+      "cofano": {
+        "name": "Bonnet"
+      },
+      "tetto": {
+        "name": "Sunroof"
+      },
+      "luci_posizione": {
+        "name": "Parking lights"
       }
     },
     "lock": {
