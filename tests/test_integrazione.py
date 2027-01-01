@@ -264,6 +264,15 @@ async def test_la_diagnostica_non_ha_segreti(hass: HomeAssistant, cliente: Finto
         assert segreto not in testo
 
 
+def test_la_diagnostica_non_dice_qual_e_l_apparecchio() -> None:
+    """Nella configurazione che il cloud manda c'è l'indirizzo della scheda di rete dell'auto: non esce."""
+    from custom_components.gdaauto.diagnostics import _togli
+
+    grezzo = {"config": {"4": {"mac": "02AABBCCDDEE", "version": "2.0"}}, "ICCID": "8939000000000000001"}
+    pulito = _togli(grezzo)
+    assert pulito == {"config": {"4": {"mac": "**REDACTED**", "version": "2.0"}}, "ICCID": "**REDACTED**"}
+
+
 # --- da un'integrazione che c'è già ------------------------------------------------
 
 
