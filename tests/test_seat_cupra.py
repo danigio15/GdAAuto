@@ -59,10 +59,12 @@ SEAT = APP["seat"]
 def test_il_contratto() -> None:
     modulo = MARCHE["seat_cupra"]
     assert modulo.ACCESSO == ACCESSO_CODICE_BROWSER
-    assert [c.nome for c in CAMPI] == ["pin"] and CAMPI[0].segreto and not CAMPI[0].obbligatorio
+    # L'email e la password servono solo alla strada del portale dati (le sue prove stanno a parte): qui, vuote.
+    assert [c.nome for c in CAMPI] == ["email", "password", "pin"] and not any(c.obbligatorio for c in CAMPI)
+    assert CAMPI[2].segreto and modulo.accesso_per({"marchio": "cupra", "pin": "1234"}) == ACCESSO_CODICE_BROWSER
     assert VUOLE_PIN is True
     assert modulo.INTERVALLO_MINUTI == 10 and modulo.INTERVALLO_IN_MOTO_SECONDI == 300
-    assert set(modulo.NOTA) == {"it", "en"} and "App Check" in modulo.NOTA["it"]
+    assert set(modulo.NOTA_BROWSER) == {"it", "en"} and "App Check" in modulo.NOTA_BROWSER["it"]
     assert lingua_cloud("it") == "it_IT" and lingua_cloud(None) == "en_GB" and lingua_cloud("ja") == "en_GB"
 
 
@@ -233,13 +235,22 @@ def test_l_indirizzo_incollato_in_tutte_le_forme() -> None:
 
 
 def test_nessun_modulo_html_con_la_password() -> None:
-    """La regola ferma: GdAAuto non compila le pagine di login, la password non passa di qui."""
+    """La regola ferma della strada dell'app: non compila le pagine di login, la password non passa di lì.
+
+    La sola eccezione, dichiarata, è la strada del portale dati (i file ``portale_*``): quel sito non ha altro
+    modo di entrare. Il ``__init__`` nomina il campo della password, per chiederlo e passarlo al portale.
+    """
     import pathlib
 
     cartella = pathlib.Path(modulo_cliente.__file__).parent
-    for file in cartella.glob("*.py"):
+    dell_app = [f for f in cartella.glob("*.py") if not f.name.startswith("portale_")]
+    assert {"login.py", "cliente.py", "dati.py", "app.py"} <= {f.name for f in dell_app}
+    for file in dell_app:
         testo = file.read_text(encoding="utf-8").lower()
-        for vietato in ("_csrf", "hmac", "<form", "htmlparser", '"password"', "'password'"):
+        vietati = ["_csrf", "hmac", "<form", "htmlparser"]
+        if file.name != "__init__.py":
+            vietati += ['"password"', "'password'"]
+        for vietato in vietati:
             assert vietato not in testo, f"{file.name}: {vietato}"
 
 
@@ -746,9 +757,11 @@ async def test_configurare_una_cupra(hass: HomeAssistant, cloud: FintoCloud, cat
     r = await hass.config_entries.flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
     r = await hass.config_entries.flow.async_configure(r["flow_id"], {"marchio_scelto": "cupra"})
     assert r["step_id"] == "credenziali"
-    assert {str(k) for k in r["data_schema"].schema} == {"pin"}
+    assert {str(k) for k in r["data_schema"].schema} == {"email", "password", "pin"}
+    # Senza email e password si resta sulla strada dell'app: il browser.
     r = await hass.config_entries.flow.async_configure(r["flow_id"], {"pin": "1234"})
     assert r["step_id"] == "browser"
+    assert "oauth-callback" in r["description_placeholders"]["nota"]
     link = r["description_placeholders"]["link"]
     assert CUPRA.client_id.split("@")[0] in link
     r = await hass.config_entries.flow.async_configure(r["flow_id"], {"codice": "cupra://oauth-callback?code=NO"})

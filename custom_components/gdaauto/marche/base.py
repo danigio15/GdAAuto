@@ -7,6 +7,10 @@ dichiara questi nomi:
 - ``ACCESSO``: come si entra, uno di ``ACCESSO_*`` qui sotto;
 - ``CAMPI``: cosa chiedere a chi configura (per ``campi`` e ``dispositivo``);
 - ``NOTA``: due righe per chi configura, ``{"it": …, "en": …}`` (facoltativa);
+- ``NOTA_BROWSER``: lo stesso, per il solo passo del login nel browser, quando
+  le sue istruzioni non sono quelle del modulo delle credenziali (facoltativa);
+- ``DICE_IL_MOTIVO``: se nel modulo delle credenziali il perché di un rifiuto
+  va mostrato per esteso, oltre al messaggio di sempre (facoltativo);
 - ``VUOLE_PIN``: se i comandi vogliono un PIN a parte, chiesto nelle opzioni;
 - ``INTERVALLO_MINUTI``: ogni quanto leggerla da ferma, se l'utente non sceglie;
 - ``INTERVALLO_IN_MOTO_SECONDI``: e in marcia o in carica (facoltativo);

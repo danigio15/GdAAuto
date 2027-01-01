@@ -214,8 +214,9 @@ class GdaautoConfigFlow(config_entry_oauth2_flow.AbstractOAuth2FlowHandler, doma
     def _nome_marchio(self) -> str:
         return self._marchio.nome if self._marchio else ""
 
-    def _nota(self, modulo: ModuleType) -> str:
-        nota = getattr(modulo, "NOTA", {}) or {}
+    def _nota(self, modulo: ModuleType, quale: str = "NOTA") -> str:
+        """Le righe della marca per chi configura; un passo può avere le sue (``NOTA_BROWSER``)."""
+        nota = getattr(modulo, quale, None) or getattr(modulo, "NOTA", {}) or {}
         return nota.get(self.hass.config.language) or nota.get("en") or nota.get("it") or ""
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
@@ -283,6 +284,7 @@ class GdaautoConfigFlow(config_entry_oauth2_flow.AbstractOAuth2FlowHandler, doma
         modulo = self._modulo()
         reauth = self.source == SOURCE_REAUTH
         errori: dict[str, str] = {}
+        motivo = ""
         if user_input is not None:
             dati = {**self._dati, **{k: v for k, v in user_input.items() if v not in (None, "")}}
             try:
@@ -300,6 +302,11 @@ class GdaautoConfigFlow(config_entry_oauth2_flow.AbstractOAuth2FlowHandler, doma
                 errori["base"] = "file"
             except ErroreMarca as err:
                 errori["base"] = _errore(err)
+                if getattr(modulo, "DICE_IL_MOTIVO", False):
+                    # Dove i motivi di un rifiuto sono tanti, e ognuno chiede di fare una cosa
+                    # diversa, il perché si mostra per esteso (e si scrive nel registro).
+                    motivo = getattr(err, "messaggio", "") or str(err)
+                    self.logger.warning("%s: accesso rifiutato: %s", modulo.NOME, motivo)
             else:
                 if not accesso.vetture:
                     errori["base"] = "nessuna_auto"
@@ -314,7 +321,11 @@ class GdaautoConfigFlow(config_entry_oauth2_flow.AbstractOAuth2FlowHandler, doma
             step_id="credenziali",
             data_schema=self.add_suggested_values_to_schema(schema, suggeriti),
             errors=errori,
-            description_placeholders={"marchio": self._nome_marchio, "nota": self._nota(modulo)},
+            description_placeholders={
+                "marchio": self._nome_marchio,
+                "nota": self._nota(modulo),
+                "motivo": f"⚠️ {motivo}\n\n" if motivo else "",
+            },
         )
 
     async def _fine_accesso(self, accesso: Accesso) -> ConfigFlowResult:
@@ -364,8 +375,15 @@ class GdaautoConfigFlow(config_entry_oauth2_flow.AbstractOAuth2FlowHandler, doma
         if modulo.ACCESSO == ACCESSO_OAUTH_HA:
             return await self.async_step_reauth_tesla()
         if hasattr(modulo, "accesso_per"):
-            # L'accesso dipende dai campi (la regione…): si ripassa dalle credenziali.
             self._dati = dict(dati)
+            if (
+                hasattr(modulo, "avvia_browser")
+                and not any(c.obbligatorio for c in modulo.CAMPI)
+                and _accesso_di(modulo, self._dati) == ACCESSO_CODICE_BROWSER
+            ):
+                # Niente di obbligatorio da richiedere, e la voce entra dal browser: si riapre quello.
+                return await self._apri_il_browser()
+            # L'accesso dipende dai campi (la regione…): si ripassa dalle credenziali.
             return await self.async_step_credenziali()
         if modulo.ACCESSO == ACCESSO_CODICE_BROWSER and hasattr(modulo, "avvia_browser"):
             self._dati = dict(dati)
@@ -537,7 +555,7 @@ class GdaautoConfigFlow(config_entry_oauth2_flow.AbstractOAuth2FlowHandler, doma
             description_placeholders={
                 "link": self._dispositivo_login.link,
                 "marchio": self._nome_marchio,
-                "nota": self._nota(modulo),
+                "nota": self._nota(modulo, "NOTA_BROWSER"),
                 "motivo": f"⚠️ {motivo}\n\n" if motivo else "",
             },
         )

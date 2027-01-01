@@ -59,7 +59,7 @@ costruttore, senza abbonamenti in più. L'unica eccezione è Tesla, vedi sotto.
 | **Volkswagen** (ID.3/4/5/7, ID.Buzz, e-Golf, e-up!, plug-in) | login nel browser, indirizzo finale incollato | ✓ | chiudi e apri (S-PIN), clima, ricarica, limite, trova |
 | **Audi** (e-tron, TFSI e) | codice da confermare (Europa, Canada) o login nel browser (Stati Uniti) | ✓ | chiudi e apri (S-PIN), clima, ricarica, limite, trova |
 | **Škoda** (Enyaq, Elroq, plug-in iV) | login nel browser, indirizzo finale incollato | ✓ | chiudi e apri (S-PIN), clima, ricarica, limite, trova |
-| **Seat, Cupra** (Born, Tavascan, Raval, e-HYBRID) | login nel browser, indirizzo finale incollato | ✓ | chiudi e apri (S-PIN), clima, ricarica, limite, trova, destinazione |
+| **Seat, Cupra** (Born, Tavascan, Raval, e-HYBRID) | email e password dell'account, dal portale dati europeo; oppure login nel browser (cloud dell'app, oggi chiuso ai terzi) | ✓ | dal portale nessuno: si legge soltanto. Dal cloud dell'app: chiudi e apri (S-PIN), clima, ricarica, limite, trova, destinazione |
 | **Porsche** (Taycan, Macan Electric, E-Hybrid) | login nel browser, indirizzo finale incollato | ✓ | chiudi e apri (PIN), clima, ricarica, limite, trova |
 | **Volvo** (EX30, EX40, EX90, plug-in) | applicazione sviluppatore Volvo, poi login nel browser | ✓ | chiudi e apri, clima, trova |
 | **Ford** (Mustang Mach-E, Explorer, Capri, Puma Gen-E, plug-in) | login nel browser, indirizzo finale incollato | ✓ | chiudi e apri, clima, ricarica, limite, trova |
@@ -228,6 +228,32 @@ in due righe cosa preparare. Le cose da sapere prima:
   lettura, per questo legge ogni mezz'ora.
 - **Polestar** e **BMW** si leggono soltanto: i costruttori non aprono i
   comandi alle app di terzi.
+- **Seat e Cupra** hanno due strade. Da giugno 2026 il cloud delle app My
+  SEAT e My CUPRA risponde solo all'app ufficiale (Firebase App Check), e a
+  GdAAuto dice 403. La strada che resta è il **portale dati europeo** (EU
+  Data Act) del gruppo Volkswagen, che la legge obbliga a tenere aperto a
+  chi ha l'auto:
+  1. entra dal browser su `eu-data-act.vwgroup-datahub.com` con l'account
+     dell'app e accetta quello che chiede;
+  2. apri «Vehicle details» della tua auto e, in «Get customised data»,
+     crea la richiesta: tutti i gruppi di dati, ogni 15 minuti, senza
+     scadenza;
+  3. in GdAAuto scegli Seat o Cupra e scrivi **email e password**
+     dell'account.
+
+  I primi file arrivano dopo qualche ora (a volte un giorno): nel frattempo
+  GdAAuto dice che sta aspettando e riprova da solo. Da lì i dati si
+  aggiornano a ogni file, cioè ogni quarto d'ora circa, e **si leggono
+  soltanto**: batteria, autonomia, chilometri, ricarica, cavo, posizione,
+  serrature, porte e finestrini, temperatura esterna, batteria a 12 V.
+  Niente comandi. Il portale è un sito e non dà un token da rinnovare: per
+  rientrare quando la sessione scade **GdAAuto tiene email e password in
+  Home Assistant**, insieme alla voce (non escono da lì, e nella diagnostica
+  sono coperte). È l'unica marca per cui lo fa. Questa strada è scritta su
+  quello che ha documentato chi ha studiato il portale e **non è stata
+  provata contro un account vero**. Lasciando vuote email e password si usa
+  ancora il login nel browser del cloud dell'app, per quando (e se) tornerà
+  a rispondere.
 - **Le moto e gli scooter** (Zontes, NIU, Zero Motorcycles, Silence) si
   leggono soltanto, e solo quelli che l'app della marca vede **anche da
   lontano**: serve il modulo cellulare montato e acceso. Una moto che parla

@@ -957,9 +957,9 @@ See the License for the specific language governing permissions and
 limitations under the License.
 ```
 
-## Seat e Cupra — CarConnectivity-connector-seatcupra (MIT) e WulfgarW/pycupra (Apache 2.0)
+## Seat e Cupra — CarConnectivity-connector-seatcupra (MIT), WulfgarW/pycupra e WulfgarW/ha_get_euda_data (Apache 2.0)
 
-<https://github.com/tillsteinbach/CarConnectivity-connector-seatcupra> · <https://github.com/WulfgarW/pycupra>
+<https://github.com/tillsteinbach/CarConnectivity-connector-seatcupra> · <https://github.com/WulfgarW/pycupra> · <https://github.com/WulfgarW/ha_get_euda_data>
 
 Dal connettore Seat/Cupra di CarConnectivity: gli indirizzi del cloud OLA, i
 nomi dei campi (stato, mycar, ricarica, clima, autonomie, capacità), i
@@ -969,7 +969,17 @@ pycupra (Apache License 2.0, <http://www.apache.org/licenses/LICENSE-2.0>,
 copyright degli autori di pycupra): client id, scope, indirizzi di ritorno,
 versioni e User-Agent delle app SEAT e CUPRA, il punto dei token di OLA,
 `charging/info` e il limite di ricarica, clacson e luci, la destinazione,
-`driving-data` e il riconoscimento del blocco App Check. Il codice di GdAAuto
+`driving-data` e il riconoscimento del blocco App Check. Da ha_get_euda_data
+(Apache License 2.0, copyright degli autori di ha_get_euda_data), per la
+strada del portale dati europeo (`portale_*.py`): l'indirizzo del portale e
+i suoi percorsi (le auto, la richiesta personalizzata, l'elenco e lo scarico
+dei file, con le intestazioni `type` e `filename`), i passi del login (i due
+siti del gruppo, i moduli e i loro campi, i rimandi che dicono «password
+sbagliata», «account fermo», «condizioni da accettare»), il client id del
+portale, la forma dei file (`Data`, `key`, `value`, `timestampUtc`, l'ora
+nel nome) e la tabella delle chiavi con le loro conversioni (decimi di
+kelvin, milionesimi di grado, decimi di kW, le miglia, i valori «2» e «3»
+di serrature, porte e finestrini). Il codice di GdAAuto
 (`marche/seat_cupra/`) è scritto da capo.
 
 ```

@@ -69,7 +69,7 @@
       },
       "credenziali": {
         "title": "{marchio}",
-        "description": "{nota}",
+        "description": "{motivo}{nota}",
         "data": {
           "email": "Email",
           "username": "Username",

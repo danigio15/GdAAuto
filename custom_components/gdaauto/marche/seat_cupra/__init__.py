@@ -23,8 +23,17 @@ limite di ricarica, clacson e luci, e la destinazione.
 **Rischio noto.** Dall'8 giugno 2026 il cloud OLA chiede alle app un gettone
 Firebase App Check, che un client non ufficiale non sa produrre: molti
 indirizzi possono rispondere 403. GdAAuto lo dice con un messaggio chiaro
-(``ErroreApi``), senza chiedere di rientrare. Finché il blocco resta, la
-strada sicura è quella di Home Assistant (o il portale EU Data Act).
+(``ErroreApi``), senza chiedere di rientrare.
+
+**La seconda strada: il portale dati europeo.** Finché quel blocco resta,
+quella che funziona è il portale dell'EU Data Act del gruppo Volkswagen
+(``eu-data-act.vwgroup-datahub.com``): consegna i dati dell'auto in un file
+ogni 15 minuti, e si legge soltanto (niente comandi). Chi configura sceglie
+scrivendo o no l'email: **con email e password** si entra nel portale (e
+GdAAuto le tiene, perché il portale è un sito con la sua sessione e non c'è
+altro modo di restarci collegati); **senza**, si apre il login nel browser
+del cloud dell'app, come prima. Vedi ``portale_accesso.py``,
+``portale_cliente.py`` e ``portale_dati.py``.
 
 Le costanti dell'app e gli indirizzi vengono da
 tillsteinbach/CarConnectivity-connector-seatcupra (MIT) e da WulfgarW/pycupra
@@ -39,13 +48,15 @@ from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant, callback
-from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.aiohttp_client import async_create_clientsession, async_get_clientsession
 
-from ..base import ACCESSO_CODICE_BROWSER, Accesso, Campo, Dispositivo
-from ..errori import CodiceSbagliato, ErroreApi, ErroreRete
+from ...vettura import Vettura
+from ..base import ACCESSO_CAMPI, ACCESSO_CODICE_BROWSER, Accesso, Campo, Dispositivo
+from ..errori import CodiceSbagliato, ErroreApi, ErroreCredenziali, ErroreRete
 from .app import APP, AppMarchio
-from .cliente import ID, MESSAGGIO_APP_CHECK, NOME, ClienteSeatCupra, comandi_di
+from .cliente import ID, MESSAGGIO_APP_CHECK, NOME, ClienteSeatCupra, comandi_di as _comandi_dell_app
 from .login import indirizzo_login, leggi_incollato, pkce
+from .portale_cliente import ClientePortale
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -54,19 +65,72 @@ ACCESSO = ACCESSO_CODICE_BROWSER
 CONF_MARCHIO = "marchio"
 CONF_PIN = "pin"
 CONF_TOKEN = "token"
+CONF_EMAIL = "email"
+CONF_PASSWORD = "password"
+#: Da dove si legge l'auto: manca nelle voci del cloud dell'app, vale ``portale`` in quelle del portale dati.
+CONF_STRADA = "strada"
+STRADA_PORTALE = "portale"
 
-#: Il marchio arriva dal catalogo; si chiede solo l'S-PIN, facoltativo, prima di aprire il browser.
-CAMPI: tuple[Campo, ...] = (Campo(CONF_PIN, obbligatorio=False, segreto=True),)
+#: Il marchio arriva dal catalogo. Email e password sono per il portale dati (la strada che funziona);
+#: vuote, si passa dal login nel browser del cloud dell'app, a cui serve solo l'S-PIN, facoltativo.
+CAMPI: tuple[Campo, ...] = (
+    Campo(CONF_EMAIL, obbligatorio=False),
+    Campo(CONF_PASSWORD, obbligatorio=False, segreto=True),
+    Campo(CONF_PIN, obbligatorio=False, segreto=True),
+)
+
+#: Nel modulo delle credenziali il perché di un rifiuto si dice per esteso: col portale i motivi sono
+#: tanti (condizioni da accettare, richiesta dei dati mai creata), e senza saperli non si sa cosa fare.
+DICE_IL_MOTIVO = True
+
+_PORTALE = "eu-data-act.vwgroup-datahub.com"
+#: In ``hass.data``: i fili col portale già aperti, per marchio e account.
+_FILI = "gdaauto_seat_cupra_portale"
 
 NOTA = {
     "it": (
+        "Da giugno 2026 il cloud delle app My CUPRA e My SEAT blocca chi non è l'app ufficiale. La strada che "
+        "funziona è il **portale dati europeo** del gruppo Volkswagen (EU Data Act): consegna i dati dell'auto "
+        "ogni 15 minuti. Si legge soltanto, niente comandi.\n\n"
+        "**Prima, una volta sola, dal browser:**\n"
+        f"1. Apri [{_PORTALE}](https://{_PORTALE}), premi **Log in**, scegli il marchio ed entra con "
+        "l'account dell'app. Accetta quello che ti chiede.\n"
+        "2. Apri **Vehicle details** della tua auto.\n"
+        "3. In **Get customised data** premi **Request customised data**: scegli tutti i gruppi di dati, "
+        "intervallo 15 minuti, durata illimitata, e dagli un nome.\n"
+        "4. Aspetta i primi file: arrivano dopo qualche ora, a volte un giorno. Puoi configurare GdAAuto "
+        "anche subito: riprova da solo finché non arrivano.\n\n"
+        "**Poi scrivi qui email e password** dell'account. GdAAuto entra nel portale da solo e le tiene in "
+        "Home Assistant: il portale è un sito, e non dà altro modo di restare collegati.\n\n"
+        "**Vuoi provare lo stesso il cloud dell'app?** Lascia vuote email e password e premi Invia: si apre "
+        "il login nel browser. Il PIN (l'S-PIN dell'app) serve solo lì, per chiudere e aprire."
+    ),
+    "en": (
+        "Since June 2026 the My CUPRA and My SEAT app cloud blocks anything that is not the official app. "
+        "What works is the Volkswagen group **European data portal** (EU Data Act): it delivers the car's "
+        "data every 15 minutes. Read only, no commands.\n\n"
+        "**First, once, from your browser:**\n"
+        f"1. Open [{_PORTALE}](https://{_PORTALE}), press **Log in**, pick the brand and sign in with "
+        "your app account. Accept what it asks.\n"
+        "2. Open **Vehicle details** of your car.\n"
+        "3. Under **Get customised data** press **Request customised data**: pick every data cluster, a "
+        "15 minute interval, unlimited duration, and give it a name.\n"
+        "4. Wait for the first files: they show up after a few hours, sometimes a day. You can set up "
+        "GdAAuto right away: it keeps retrying until they arrive.\n\n"
+        "**Then type the account email and password here.** GdAAuto signs in to the portal on its own and "
+        "keeps them in Home Assistant: the portal is a website and offers no other way to stay signed in.\n\n"
+        "**Want to try the app cloud anyway?** Leave email and password empty and press Submit: the browser "
+        "sign-in opens. The PIN (the app S-PIN) is only needed there, to lock and unlock."
+    ),
+}
+
+#: Le istruzioni del login nel browser, per chi ha lasciato vuote email e password.
+NOTA_BROWSER = {
+    "it": (
         "Si entra con l'account dell'app **My CUPRA** o **My SEAT**: email e password le scrivi sul sito "
         "del gruppo Volkswagen, GdAAuto non le vede.\n\n"
-        "**PIN** (facoltativo): è l'S-PIN dell'app, serve solo a chiudere e aprire l'auto. "
-        "Puoi lasciarlo vuoto e scriverlo poi nelle opzioni.\n\n"
         "**Cosa fare, meglio da un computer (Chrome, Edge o Firefox):**\n"
-        "1. Premi **Invia** qui sotto (anche col PIN vuoto): si apre la pagina con **il link per entrare**. "
-        "Tieni aperta questa finestra di GdAAuto fino alla fine.\n"
+        "1. Qui sopra c'è **il link per entrare**. Tieni aperta questa finestra di GdAAuto fino alla fine.\n"
         "2. Apri il link in una scheda nuova e, **prima di entrare**, premi **F12** "
         "(su Mac Cmd+Opzione+I) e scegli la scheda **Rete** (Network).\n"
         "3. Entra con email e password dell'app e accetta, se te lo chiede.\n"
@@ -79,17 +143,14 @@ NOTA = {
         "(un link vecchio o di un'altra prova non vale). Dal telefono è difficile, perché Safari e Chrome "
         "non mostrano la scheda Rete: usa un computer.\n\n"
         "Da giugno 2026 il cloud di SEAT e CUPRA può bloccare le app non ufficiali (Firebase App Check). "
-        "Se GdAAuto dice «App Check», il login è giusto ma il cloud non risponde: usa l'integrazione di "
-        "Home Assistant."
+        "Se GdAAuto dice «App Check», il login è giusto ma il cloud non risponde: torna indietro e usa il "
+        "portale dati, con email e password."
     ),
     "en": (
         "You sign in with your **My CUPRA** or **My SEAT** app account: you type email and password on the "
         "Volkswagen group site, GdAAuto never sees them.\n\n"
-        "**PIN** (optional): the app S-PIN, only needed to lock and unlock the car. "
-        "You can leave it empty and set it later in the options.\n\n"
         "**What to do, best from a computer (Chrome, Edge or Firefox):**\n"
-        "1. Press **Submit** below (even with an empty PIN): the next page has **the sign-in link**. "
-        "Keep this GdAAuto window open until the end.\n"
+        "1. **The sign-in link** is above. Keep this GdAAuto window open until the end.\n"
         "2. Open the link in a new tab and, **before signing in**, press **F12** "
         "(Cmd+Option+I on Mac) and pick the **Network** tab.\n"
         "3. Sign in with the app email and password and accept, if asked.\n"
@@ -102,8 +163,8 @@ NOTA = {
         "step 2 (an old link, or one from another attempt, does not work). From a phone it is hard, because "
         "Safari and Chrome do not show the Network tab: use a computer.\n\n"
         "Since June 2026 the SEAT and CUPRA cloud may block unofficial apps (Firebase App Check). "
-        "If GdAAuto says «App Check», the login is right but the cloud does not answer: use the Home "
-        "Assistant integration."
+        "If GdAAuto says «App Check», the login is right but the cloud does not answer: go back and use the "
+        "data portal, with email and password."
     ),
 }
 
@@ -119,6 +180,78 @@ def _app(dati: dict[str, Any]) -> AppMarchio:
     if marchio not in APP:
         raise ErroreApi("marchio", marchio, f"Marchio sconosciuto per SEAT · CUPRA: {marchio}")
     return APP[marchio]
+
+
+def comandi_di(v: Vettura) -> set[str]:
+    """Dal portale dati si legge soltanto; dal cloud dell'app, quello che il cloud dà a quell'auto."""
+    return set() if v.extra.get(STRADA_PORTALE) else _comandi_dell_app(v)
+
+
+def accesso_per(dati: dict[str, Any]) -> str:
+    """Con l'email (o la password) si entra nel portale dati; senza, dal browser nel cloud dell'app."""
+    del_portale = dati.get(CONF_STRADA) == STRADA_PORTALE
+    scritto = str(dati.get(CONF_EMAIL) or "").strip() or str(dati.get(CONF_PASSWORD) or "")
+    return ACCESSO_CAMPI if del_portale or scritto else ACCESSO
+
+
+def _sessione_del_portale(hass: HomeAssistant) -> Any:
+    """Il portale è un sito coi suoi biscotti: una sessione HTTP sua, non quella di tutta Home Assistant."""
+    return async_create_clientsession(hass)
+
+
+async def _tieni_il_filo(hass: HomeAssistant, filo: ClientePortale) -> None:
+    fili: dict[tuple[str, str], ClientePortale] = hass.data.setdefault(_FILI, {})
+    vecchio = fili.get((filo.marchio, filo.utente))
+    fili[(filo.marchio, filo.utente)] = filo
+    if vecchio is not None and vecchio is not filo:
+        await vecchio.lascia()
+
+
+async def _filo_del_portale(hass: HomeAssistant, marchio: str, email: str, password: str) -> ClientePortale:
+    """Il filo già aperto per quell'account, o uno nuovo.
+
+    Home Assistant riprova l'avvio di una voce anche ogni minuto (mentre si aspettano i primi file, per dire):
+    col filo tenuto da parte non si rifà il login a ogni tentativo, e resta a mente anche un login rifiutato.
+    """
+    fili: dict[tuple[str, str], ClientePortale] = hass.data.setdefault(_FILI, {})
+    filo = fili.get((marchio, email.strip().lower()))
+    if filo is not None and filo.e_di(marchio, email, password) and not filo.chiuso:
+        return filo
+    filo = ClientePortale(_sessione_del_portale(hass), marchio, email, password)
+    await _tieni_il_filo(hass, filo)
+    return filo
+
+
+async def prova_accesso(hass: HomeAssistant, dati: dict[str, Any]) -> Accesso:
+    """Entra nel portale dati ed elenca le auto che hanno una richiesta di dati."""
+    app = _app(dati)
+    email = str(dati.get(CONF_EMAIL) or "").strip()
+    password = str(dati.get(CONF_PASSWORD) or "")
+    if not email or not password:
+        raise ErroreCredenziali(
+            "Per il portale dati servono sia l'email sia la password dell'account. "
+            "Per provare il cloud dell'app lasciale vuote tutte e due"
+        )
+    # Chi configura vuole una prova vera, adesso: un filo nuovo, che non ricorda i rifiuti di prima.
+    cliente = ClientePortale(_sessione_del_portale(hass), app.marchio, email, password)
+    try:
+        await cliente.accedi()
+        vetture = await cliente.vetture()
+    except BaseException:
+        await cliente.lascia()
+        raise
+    # La voce che sta per partire usa questo stesso filo, già entrato: un login solo.
+    await _tieni_il_filo(hass, cliente)
+    salvati = {k: v for k, v in dati.items() if k not in ("codice", CONF_TOKEN)}
+    salvati.update({CONF_MARCHIO: app.marchio, CONF_EMAIL: email, CONF_PASSWORD: password, CONF_STRADA: STRADA_PORTALE})
+    nomi = ", ".join(dict.fromkeys(v.modello or v.titolo for v in vetture)) or "nessuna auto"
+    return Accesso(
+        dati=salvati,
+        vetture=vetture,
+        # Il portale e il cloud dell'app sono due voci diverse, anche per lo stesso account.
+        unique_id=f"{ID}_{STRADA_PORTALE}_{app.marchio}_{cliente.utente}",
+        titolo=f"{app.nome} · portale dati · {nomi}",
+    )
 
 
 async def avvia_browser(_hass: HomeAssistant, dati: dict[str, Any]) -> Dispositivo:
@@ -168,7 +301,15 @@ def _lingua(hass: HomeAssistant | None) -> str:
     return str(getattr(getattr(hass, "config", None), "language", None) or "en")
 
 
-async def crea_da_voce(hass: HomeAssistant, entry: ConfigEntry, _cartella: str) -> ClienteSeatCupra:
+async def crea_da_voce(hass: HomeAssistant, entry: ConfigEntry, _cartella: str) -> ClienteSeatCupra | ClientePortale:
+    if entry.data.get(CONF_STRADA) == STRADA_PORTALE:
+        return await _filo_del_portale(
+            hass,
+            str(entry.data.get(CONF_MARCHIO) or "cupra"),
+            str(entry.data.get(CONF_EMAIL) or ""),
+            str(entry.data.get(CONF_PASSWORD) or ""),
+        )
+
     @callback
     def salva(token: dict[str, Any]) -> None:
         # Il refresh token ruota: cambiano i dati, non le opzioni, e non si ricarica.
@@ -186,16 +327,21 @@ async def crea_da_voce(hass: HomeAssistant, entry: ConfigEntry, _cartella: str) 
 __all__ = [
     "ACCESSO",
     "CAMPI",
+    "DICE_IL_MOTIVO",
     "ID",
     "INTERVALLO_IN_MOTO_SECONDI",
     "INTERVALLO_MINUTI",
     "MESSAGGIO_APP_CHECK",
     "NOME",
     "NOTA",
+    "NOTA_BROWSER",
     "VUOLE_PIN",
+    "ClientePortale",
     "ClienteSeatCupra",
+    "accesso_per",
     "avvia_browser",
     "comandi_di",
     "completa_browser",
     "crea_da_voce",
+    "prova_accesso",
 ]
