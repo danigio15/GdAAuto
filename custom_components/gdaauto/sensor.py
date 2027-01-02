@@ -91,6 +91,14 @@ DESCRIZIONI: tuple[Descrizione, ...] = (
         valore=lambda s: s.potenza_kw,
     ),
     Descrizione(
+        key="potenza_recupero",
+        device_class=SensorDeviceClass.POWER,
+        native_unit_of_measurement=UnitOfPower.KILO_WATT,
+        state_class=SensorStateClass.MEASUREMENT,
+        suggested_display_precision=1,
+        valore=lambda s: s.potenza_recupero_kw,
+    ),
+    Descrizione(
         key="potenza_ricarica",
         device_class=SensorDeviceClass.POWER,
         native_unit_of_measurement=UnitOfPower.KILO_WATT,
