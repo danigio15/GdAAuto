@@ -202,7 +202,9 @@ def _ricarica(d: dict[str, Any], s: StatoVettura, in_moto: bool) -> None:
     potenza = abs(corrente * tensione) / 1000 if corrente is not None and tensione is not None else 0.0
     # Corrente che entra nella batteria (negativa), più del rumore di un'auto ferma col cavo.
     entra = corrente is not None and corrente <= -2 and potenza >= 1
-    prende = bool(resta and resta > 0) or entra
+    # Corrente che esce col cavo dentro: l'auto vive della sua batteria (il clima acceso), non carica.
+    esce = corrente is not None and corrente >= 2
+    prende = (bool(resta and resta > 0) and not esce) or entra
 
     lento = _intero(d.get("acInputSlowCharge"))
     rapido = _acceso(d.get("dcInputFastCharge"))
@@ -215,7 +217,7 @@ def _ricarica(d: dict[str, Any], s: StatoVettura, in_moto: bool) -> None:
         return
     if codice is not None:
         if codice in (1, 2, 3):
-            if codice == 1 or prende:
+            if prende or (codice == 1 and not esce):
                 s.stato_ricarica = StatoRicarica.IN_CARICA
             elif codice == 2:
                 s.stato_ricarica = StatoRicarica.COMPLETATA
@@ -358,4 +360,8 @@ def interpreta(dati: dict[str, Any]) -> StatoVettura:
     s.letto = _data(d.get("collectTime"))
     if s.letto is not None and d.get("_conSegnali"):
         s.in_sonno = (datetime.now(UTC) - s.letto).total_seconds() > _VECCHI_DOPO_S
+        if s.in_sonno and s.stato_ricarica == StatoRicarica.IN_CARICA:
+            # In carica l'auto parla ogni minuto. Se tace da un quarto d'ora la ricarica è finita, e il
+            # cloud ripete l'ultima lettura: senza questo resterebbe «in carica» fino al prossimo risveglio.
+            s.stato_ricarica = StatoRicarica.IN_PAUSA
     return s

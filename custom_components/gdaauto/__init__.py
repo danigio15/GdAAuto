@@ -168,6 +168,8 @@ async def async_unload_entry(hass: HomeAssistant, entry: GdaautoConfigEntry) -> 
     if ok:
         for a in entry.runtime_data.auto:
             await a.async_shutdown()
+            if a.magazzino is not None:
+                await a.magazzino.scrivi_ora()
     return ok
 
 

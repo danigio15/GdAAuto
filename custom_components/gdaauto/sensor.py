@@ -369,6 +369,9 @@ class SensoreGdaauto(EntitaGdaauto, SensorEntity):
     def extra_state_attributes(self) -> dict[str, Any] | None:
         attributi = super().extra_state_attributes
         s = self.stato
-        if self.entity_description.key != TUTTI or s is None:
+        chiave = self.entity_description.key
+        if chiave in self.coordinator.in_arrivo and self.native_value is None and self.coordinator.salute:
+            return {**(attributi or {}), **(self.coordinator.salute.a_che_punto(chiave) or {})}
+        if chiave != TUTTI or s is None:
             return attributi
         return {**(attributi or {}), **(s.altri.get(TUTTI) or {})}
