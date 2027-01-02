@@ -74,6 +74,7 @@ NUMERI: tuple[Altro, ...] = (
     Altro("velocita_ricarica", UnitOfSpeed.KILOMETERS_PER_HOUR, cifre=0),
     Altro("modo_ricarica", misura=False),
     # Ricavati da GdAAuto, per chi manda volt e ampere del pacco: vedi ``salute_batteria``.
+    # Questi nascono subito, «sconosciuti» finché le ricariche non bastano: vedi ``Auto.in_arrivo``.
     Altro("capacita_stimata", UnitOfEnergy.KILO_WATT_HOUR, SensorDeviceClass.ENERGY_STORAGE, cifre=1),
     Altro("salute_batteria", PERCENTAGE, cifre=1),
     Altro("resistenza_batteria", MILLIOHM, cifre=0),

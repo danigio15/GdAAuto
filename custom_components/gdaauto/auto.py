@@ -58,7 +58,7 @@ from .const import (
     TENUTA_DATI,
 )
 from .marche.errori import ErroreCertificato, ErroreComando, ErroreCredenziali, ErroreMarca, ErrorePin
-from .salute_batteria import Magazzino, SaluteBatteria
+from .salute_batteria import CAPACITA, RESISTENZA, SALUTE, Magazzino, SaluteBatteria
 from .vettura import MemoriaEmisfero, StatoRicarica, StatoVettura, Vettura
 
 _LOGGER = logging.getLogger(__name__)
@@ -85,6 +85,8 @@ class Auto(DataUpdateCoordinator[StatoVettura]):
         #: il conto della salute della batteria, per chi manda volt e ampere del pacco
         self.salute: SaluteBatteria | None = None
         self.magazzino: Magazzino | None = None
+        #: le stime che quest'auto potrà dare: la loro entità nasce subito, prima del primo numero
+        self.in_arrivo: set[str] = set()
 
     def _conta_la_salute(self, stato: StatoVettura, da_nuova_kwh: float | None = None) -> None:
         """Aggiunge la lettura al conto della batteria, e mette nello stato quello che se ne ricava."""
@@ -93,6 +95,12 @@ class Auto(DataUpdateCoordinator[StatoVettura]):
         if self.salute.passa(stato) and self.magazzino is not None:
             self.magazzino.salva()
         stato.altri.update(self.salute.valori(da_nuova_kwh))
+        # Per i numeri servono delle ricariche, ma che arriveranno si sa già: se l'entità nascesse
+        # solo allora, chi collega l'auto oggi non troverebbe niente da agganciare.
+        if stato.tensione_v is not None and stato.corrente_a is not None:
+            self.in_arrivo |= {CAPACITA, RESISTENZA}
+            if da_nuova_kwh:
+                self.in_arrivo.add(SALUTE)
 
     # --- i comandi --------------------------------------------------------
 

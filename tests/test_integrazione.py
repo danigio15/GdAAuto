@@ -9,6 +9,7 @@ from unittest.mock import patch
 
 from homeassistant import config_entries
 from homeassistant.config_entries import ConfigEntryState
+from homeassistant.const import STATE_UNKNOWN
 from homeassistant.core import HomeAssistant
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.exceptions import ServiceValidationError
@@ -269,8 +270,9 @@ async def test_la_salute_della_batteria_ha_le_sue_entita_e_si_ricorda(
 ) -> None:
     voce = await _installa(hass, _voce_cloud())
     grande = next(a for a in voce.runtime_data.auto if a.vettura.vin == B10_VIN)
-    # Prima delle ricariche non c'è niente da dire, e l'entità non c'è.
-    assert hass.states.get("sensor.grande_capacita_stimata") is None
+    # Prima delle ricariche il numero non c'è, ma le entità sì: chi collega l'auto oggi le trova.
+    for chiave in ("capacita_stimata", "salute_batteria", "resistenza_batteria"):
+        assert hass.states.get(f"sensor.grande_{chiave}").state == STATE_UNKNOWN
     # Due ricariche seguite: 31 kWh per 50 punti, 62 kWh al 100 %.
     grande.salute.ricariche += [
         {"quando": "2026-10-28T20:00:00+00:00", "kwh": 12.4, "punti": 20.0, "gradi": 18.0},

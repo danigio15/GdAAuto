@@ -72,7 +72,8 @@ def aggiungi_quando_pronte(
 
     Una T03 non dice la temperatura della batteria; una Tesla addormentata al
     primo avvio non dice nemmeno se è chiusa. Non si crea niente di sempre
-    «sconosciuto»: l'entità nasce alla prima lettura che ha il dato.
+    «sconosciuto»: l'entità nasce alla prima lettura che ha il dato. Fanno
+    eccezione le stime della batteria, che si sa che arriveranno (``Auto.in_arrivo``).
     """
     fatte: set[str] = set()
 
