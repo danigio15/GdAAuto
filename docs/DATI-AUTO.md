@@ -30,7 +30,8 @@ unità (miglia, °F, bar): chi legge converte dall'unità dello stato.
 | `clima_acceso` | binary_sensor | on/off | clima acceso | `clima_acceso` | `dm.ev_clima` |
 | `batteria_in_riscaldamento` | binary_sensor | on/off | la batteria si sta scaldando | `batteria_in_riscaldamento` | `dm.ev_batteria_in_riscaldamento` |
 | `velocita` | sensor | km/h | velocità | `velocita_kmh` | `dm.ev_velocita` |
-| `potenza` | sensor | kW | potenza usata per muoversi (0 da ferma) | `potenza_kw` | `dm.ev_potenza_istantanea` |
+| `potenza` | sensor | kW | potenza che l'auto sta usando; 0 quando recupera e quando carica | `potenza_kw` | `dm.ev_potenza_istantanea` |
+| `potenza_recupero` | sensor | kW | potenza che torna in batteria frenando; 0 quando carica dal cavo | — | `dm.ev_potenza_recupero` |
 | `odometro` | sensor | km | contachilometri | `odometro_km` | `dm.ev_odometro` |
 | `autonomia_nominale` | sensor | km | autonomia di omologazione (WLTP/CLTC) con la carica di adesso | — | `dm.ev_autonomia_nominale` |
 
@@ -41,7 +42,7 @@ unità (miglia, °F, bar): chi legge converte dall'unità dello stato.
 | `in_carica` | binary_sensor | on/off | sta caricando | `in_carica` | `dm.ev_stato_ricarica` (se manca `stato_ricarica`) |
 | `stato_ricarica` | sensor (enum) | `non_in_carica`, `in_carica`, `completata`, `errore`, `programmata`, `rigenerazione`, `in_pausa` | stato della ricarica | — | `dm.ev_stato_ricarica` |
 | `cavo_collegato` | binary_sensor | on/off | cavo collegato | — | `dm.ev_cavo_collegato` |
-| `potenza_ricarica` | sensor | kW | potenza che entra in batteria | `potenza_carica_kw` | `dm.ev_potenza_ricarica` |
+| `potenza_ricarica` | sensor | kW | potenza che arriva dal cavo; 0 in marcia, anche quando l'auto recupera | `potenza_carica_kw` | `dm.ev_potenza_ricarica` |
 | `tempo_ricarica` | sensor | min | minuti alla fine della ricarica | — | `dm.ev_tempo_ricarica` |
 | `limite_ricarica` | number | % | limite di ricarica (si comanda) | — | `dm.ev_target_soc` |
 | `ricarica_rapida` | binary_sensor | on/off | ricarica in corrente continua | — | `dm.ev_ricarica_rapida` |
@@ -98,7 +99,7 @@ manda quel dato. gdanav e GdAHome non li usano ancora: non hanno una casella.
 | `carica_obiettivo` | sensor (%) | fin dove carica l'auto, quando si legge soltanto | — |
 | `energia_caricata`, `velocita_ricarica` | sensor (kWh, km/h) | la ricarica in corso: energia entrata, chilometri guadagnati all'ora | — |
 | `modo_ricarica` | sensor | il modo di ricarica, come lo chiama la marca | — |
-| `capacita_stimata` | sensor | **ricavata da GdAAuto**: quanti kWh vale il 100 %, dall'energia entrata nel pacco nelle ultime ricariche divisa per i punti di carica guadagnati. Nasce subito, «sconosciuta», e ha un numero dopo le prime ricariche seguite (almeno 30 punti in tutto) | — |
+| `capacita_stimata` | sensor | **ricavata da GdAAuto**: quanti kWh vale il 100 %, dall'energia entrata nel pacco nelle ultime ricariche divisa per i punti di carica guadagnati. Nasce subito, «sconosciuta», e ha un numero dopo le prime ricariche seguite (almeno 30 punti in tutto); finché non ce l'ha, gli attributi `misurati` e `necessari` dicono a che punto è | — |
 | `salute_batteria` | sensor | **ricavata**: la capacità stimata sul valore da nuova, in percento; solo per i modelli di cui si sa il valore da nuova | — |
 | `resistenza_batteria` | sensor | **ricavata**: la resistenza interna del pacco in mΩ, dai salti di corrente tra due letture vicine; sale quando le celle invecchiano, e col freddo | — |
 | `batteria_servizio_carica` | sensor (%) | la carica della batteria a 12 V | — |

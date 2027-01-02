@@ -248,6 +248,9 @@
       "potenza": {
         "name": "Potenza"
       },
+      "potenza_recupero": {
+        "name": "Potenza recuperata in frenata"
+      },
       "potenza_ricarica": {
         "name": "Potenza ricarica"
       },

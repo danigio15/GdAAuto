@@ -192,21 +192,34 @@ def _ricarica(d: dict[str, Any], s: StatoVettura, in_moto: bool) -> None:
 
     Il codice 1149 non basta da solo: le C10 e alcune B10 dicono 2 («finita»)
     mentre caricano, una ibrida dice 3 per un attimo a metà carica, 4 è
-    «collegata, aspetta l'ora del piano», 5 è un codice di marcia. Si guarda
-    anche se l'auto sta davvero prendendo corrente.
+    «collegata, aspetta l'ora del piano», 5 è un codice di marcia. E nella
+    frenata che recupera la B10 dice 1, «in carica», con la corrente che entra
+    come in una ricarica: appena parcheggiata la lettura può portarsi dietro
+    l'uno e l'altra. Quindi la corrente da sola non fa una ricarica: o è tanta,
+    con la spina o col quadro spento, o c'è una spina, o l'auto dice quanto manca.
     """
     codice = _intero(d.get("chargeState"))
     resta = _intero(d.get("chargeRemainTime"))
     corrente = _numero(d.get("batteryCurrent"))
     tensione = _numero(d.get("batteryVoltage"))
     potenza = abs(corrente * tensione) / 1000 if corrente is not None and tensione is not None else 0.0
-    # Corrente che entra nella batteria (negativa), più del rumore di un'auto ferma col cavo.
-    entra = corrente is not None and corrente <= -2 and potenza >= 1
-    prende = bool(resta and resta > 0) or entra
+    # Corrente che esce col cavo dentro: l'auto vive della sua batteria (il clima acceso), non carica.
+    esce = corrente is not None and corrente >= 2
 
     lento = _intero(d.get("acInputSlowCharge"))
     rapido = _acceso(d.get("dcInputFastCharge"))
     s.v2l_attivo = (lento == 2) if lento is not None else None
+    # La spina: sì, no, o non si sa (non tutte le auto mandano il segnale della presa lenta).
+    spina = True if lento == 1 or rapido else (False if lento is not None else None)
+    manca = bool(resta and resta > 0) and not (spina is False and s.quadro_acceso)
+    # Negativa quando entra. Sotto i due ampere è anche il rumore di un'auto ferma col cavo.
+    entra = corrente is not None and corrente <= -2 and potenza >= 1 and (spina is True or not s.quadro_acceso)
+    prende = (manca and not esce) or entra
+    # «1» senza altro: vale con la spina dentro e un po' di corrente, o se la corrente non si sa.
+    poca = codice == 1 and (corrente is None or (spina is True and corrente <= -0.5))
+    if codice == 1 and spina is False and not prende:
+        # Il resto di una frenata: nessun cavo.
+        codice = 0
 
     if in_moto:
         # In marcia non si carica, qualunque cosa dica un segnale rimasto indietro.
@@ -215,7 +228,7 @@ def _ricarica(d: dict[str, Any], s: StatoVettura, in_moto: bool) -> None:
         return
     if codice is not None:
         if codice in (1, 2, 3):
-            if codice == 1 or prende:
+            if prende or poca:
                 s.stato_ricarica = StatoRicarica.IN_CARICA
             elif codice == 2:
                 s.stato_ricarica = StatoRicarica.COMPLETATA
@@ -288,7 +301,8 @@ def interpreta(dati: dict[str, Any]) -> StatoVettura:
     s.batteria_in_riscaldamento = termico == 4 if termico is not None else None
     s.potenza_riscaldatore_w = _numero(d.get("ptcPower"))
 
-    in_moto = bool(s.velocita_kmh and s.velocita_kmh > 2) or s.marcia in (Marcia.AVANTI, Marcia.RETROMARCIA)
+    # Anche in folle o a passo d'uomo: per caricare l'auto sta in P.
+    in_moto = bool(s.velocita_kmh and s.velocita_kmh > 0) or s.marcia not in (None, Marcia.PARCHEGGIO)
     _ricarica(d, s, in_moto)
 
     piano = d.get("_piano")
@@ -358,4 +372,8 @@ def interpreta(dati: dict[str, Any]) -> StatoVettura:
     s.letto = _data(d.get("collectTime"))
     if s.letto is not None and d.get("_conSegnali"):
         s.in_sonno = (datetime.now(UTC) - s.letto).total_seconds() > _VECCHI_DOPO_S
+        if s.in_sonno and s.stato_ricarica == StatoRicarica.IN_CARICA:
+            # In carica l'auto parla ogni minuto. Se tace da un quarto d'ora la ricarica è finita, e il
+            # cloud ripete l'ultima lettura: senza questo resterebbe «in carica» fino al prossimo risveglio.
+            s.stato_ricarica = StatoRicarica.IN_PAUSA
     return s

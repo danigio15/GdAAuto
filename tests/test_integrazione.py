@@ -273,6 +273,8 @@ async def test_la_salute_della_batteria_ha_le_sue_entita_e_si_ricorda(
     # Prima delle ricariche il numero non c'è, ma le entità sì: chi collega l'auto oggi le trova.
     for chiave in ("capacita_stimata", "salute_batteria", "resistenza_batteria"):
         assert hass.states.get(f"sensor.grande_{chiave}").state == STATE_UNKNOWN
+        # E dicono a che punto è la misura: la plancia lo scrive al posto del numero.
+        assert hass.states.get(f"sensor.grande_{chiave}").attributes["misurati"] == 0
     # Due ricariche seguite: 31 kWh per 50 punti, 62 kWh al 100 %.
     grande.salute.ricariche += [
         {"quando": "2026-10-28T20:00:00+00:00", "kwh": 12.4, "punti": 20.0, "gradi": 18.0},
@@ -282,6 +284,7 @@ async def test_la_salute_della_batteria_ha_le_sue_entita_e_si_ricorda(
     await grande.async_refresh()
     await hass.async_block_till_done()
     assert hass.states.get("sensor.grande_capacita_stimata").state == "62"
+    assert "misurati" not in hass.states.get("sensor.grande_capacita_stimata").attributes
     # Dopo un riavvio il conto è quello di prima; e nel file il telaio non c'è.
     async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=90))
     await hass.async_block_till_done()

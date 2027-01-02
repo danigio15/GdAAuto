@@ -248,6 +248,9 @@
       "potenza": {
         "name": "Power"
       },
+      "potenza_recupero": {
+        "name": "Regenerative braking power"
+      },
       "potenza_ricarica": {
         "name": "Charging power"
       },

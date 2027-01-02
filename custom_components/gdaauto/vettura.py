@@ -160,6 +160,9 @@ class StatoVettura:
 
     @property
     def potenza_ricarica_kw(self) -> float | None:
+        """Quella che arriva dal cavo. Mai quella recuperata in frenata, che ha una voce sua."""
+        if self.in_marcia and (self.potenza_ricarica_diretta_kw is not None or self.potenza_batteria_kw is not None):
+            return 0.0
         if self.potenza_ricarica_diretta_kw is not None:
             return self.potenza_ricarica_diretta_kw
         p = self.potenza_batteria_kw
@@ -168,14 +171,27 @@ class StatoVettura:
         return round(-p, 3) if p < 0 and self.in_carica else 0.0
 
     @property
+    def _potenza_motore_kw(self) -> float | None:
+        """Positiva quando l'auto consuma, negativa quando recupera. Da una lettura vecchia, niente di niente."""
+        p = self.potenza_diretta_kw if self.potenza_diretta_kw is not None else self.potenza_batteria_kw
+        if p is not None and self.in_sonno:
+            # Il cloud ripete l'ultima lettura: quei chilowatt non li sta usando nessuno.
+            return 0.0
+        return p
+
+    @property
     def potenza_kw(self) -> float | None:
-        """La potenza che l'auto sta usando per muoversi (0 da ferma)."""
-        if self.potenza_diretta_kw is not None:
-            return max(self.potenza_diretta_kw, 0.0)
-        p = self.potenza_batteria_kw
+        """La potenza che l'auto sta usando: mai quella che entra, da nessuna parte arrivi."""
+        p = self._potenza_motore_kw
+        return None if p is None else max(p, 0.0)
+
+    @property
+    def potenza_recupero_kw(self) -> float | None:
+        """La potenza che torna in batteria frenando: solo in marcia, e non è una ricarica."""
+        p = self._potenza_motore_kw
         if p is None:
             return None
-        return p if p > 0 else 0.0
+        return round(-p, 3) if p < 0 and self.in_marcia else 0.0
 
 
 #: Che mezzo è: conta per chi lo disegna (la plancia di GdAHome ha la pagina

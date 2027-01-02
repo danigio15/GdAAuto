@@ -7,6 +7,9 @@ from datetime import UTC, datetime
 from custom_components.gdaauto.marche.leapmotor.segnali import interpreta
 from custom_components.gdaauto.vettura import Marcia, MemoriaEmisfero, StatoRicarica
 
+#: La lettura è di adesso: una vecchia di un quarto d'ora direbbe che l'auto dorme.
+_ADESSO_MS = int(datetime.now(UTC).timestamp() * 1000)
+
 # Dalla documentazione della comunità: una T03 parcheggiata.
 T03 = {
     "soc": 85,
@@ -71,7 +74,7 @@ C10 = {
         "3724": 14.28319,
         "3725": 40.85812,
         "3727": 0,
-        "sts": 1778137347360,
+        "sts": _ADESSO_MS,
     },
     "config": {"3": {"percent": 90, "isEnable": 0, "beginTime": "22:00", "endTime": "08:00"}},
 }
@@ -120,7 +123,7 @@ def test_c10_coi_segnali_a_numeri() -> None:
     assert s.limite_ricarica == 90
     assert s.latitudine == 40.85812  # 3725 prima di 2190
     assert s.posizione_con_segno is False
-    assert s.letto == datetime.fromtimestamp(1778137347.36, UTC)
+    assert s.letto == datetime.fromtimestamp(_ADESSO_MS / 1000, UTC)
 
 
 def test_i_segnali_col_segno_vincono() -> None:
@@ -204,6 +207,57 @@ def test_i_codici_della_ricarica() -> None:
     # 5 è un codice di marcia, non un cavo.
     s = interpreta(_c10(**{"1149": 5, "47": 0, **fermo}))
     assert (s.stato_ricarica, s.cavo_collegato) == (StatoRicarica.NON_IN_CARICA, False)
+
+
+def test_una_lettura_vecchia_non_sta_caricando() -> None:
+    """La ricarica finisce, l'auto si addormenta e il cloud ripete per ore l'ultima lettura: «in carica»."""
+    poca = {"1149": 1, "1177": 424.9, "1178": -1.3}
+    s = interpreta(_c10(**poca))
+    assert s.in_carica is True and s.potenza_ricarica_kw == 0.552
+    s = interpreta(_c10(**poca, sts=_ADESSO_MS - 80 * 60_000))
+    assert s.in_sonno is True and s.in_carica is False
+    assert s.stato_ricarica == StatoRicarica.IN_PAUSA and s.cavo_collegato is True
+    assert s.potenza_ricarica_kw == 0.0
+
+
+def test_la_corrente_che_esce_non_e_una_ricarica() -> None:
+    # Col cavo dentro ma il clima che vive della batteria: il codice dice ancora 1.
+    s = interpreta(_c10(**{"1149": 1, "1178": 3.4}))
+    assert s.stato_ricarica == StatoRicarica.IN_PAUSA and s.cavo_collegato is True
+    # Il rumore attorno allo zero col cavo dentro: collegata, non carica. Se dice quanto manca, sì.
+    assert interpreta(_c10(**{"1149": 1, "1178": 0.1, "1200": 0})).stato_ricarica == StatoRicarica.IN_PAUSA
+    assert interpreta(_c10(**{"1149": 1, "1178": 0.1, "1200": 40})).stato_ricarica == StatoRicarica.IN_CARICA
+
+
+def test_la_frenata_che_recupera_non_e_una_ricarica() -> None:
+    """In recupero la B10 dice 1, «in carica», e la corrente entra come in una ricarica."""
+    frena = {"1149": 1, "47": 0, "1197": 0, "1258": 1, "1200": 0, "1178": -60.0}
+    for marcia, velocita in ((3, 70.0), (3, 0.0), (2, 30.0), (0, 1.5)):
+        s = interpreta(_c10(**{**frena, "1010": marcia, "1319": velocita}))
+        assert (s.stato_ricarica, s.cavo_collegato, s.in_carica) == (StatoRicarica.NON_IN_CARICA, False, False)
+        assert s.potenza_ricarica_kw == 0.0 and s.potenza_kw == 0.0
+        assert s.potenza_recupero_kw == 25.494
+    # Appena parcheggiata, con quello che resta della frenata: né ricarica né cavo.
+    for ampere in (-1.3, -2.6, -12.0):
+        s = interpreta(_c10(**{**frena, "1178": ampere}))
+        assert (s.stato_ricarica, s.cavo_collegato) == (StatoRicarica.NON_IN_CARICA, False)
+        assert (s.potenza_ricarica_kw, s.potenza_recupero_kw, s.potenza_kw) == (0.0, 0.0, 0.0)
+    # Nemmeno se dice ancora quanto manca alla fine di una ricarica che non c'è.
+    assert interpreta(_c10(**{**frena, "1178": -1.3, "1200": 40})).in_carica is False
+    s = interpreta(_c10(**{**frena, "1178": -1.3, "1258": 0}))
+    assert s.stato_ricarica == StatoRicarica.NON_IN_CARICA
+    # La stessa poca corrente, ma con la spina dentro: quella sì.
+    s = interpreta(_c10(**{**frena, "47": 1, "1178": -1.3, "1258": 0}))
+    assert s.in_carica is True and s.potenza_ricarica_kw == 0.552 and s.potenza_recupero_kw == 0.0
+
+
+def test_la_potenza_usata_sta_per_conto_suo() -> None:
+    marcia = {"1149": 0, "47": 0, "1010": 3, "1319": 90.0, "1178": 50.0}
+    s = interpreta(_c10(**marcia))
+    assert (s.potenza_kw, s.potenza_recupero_kw, s.potenza_ricarica_kw) == (21.245, 0.0, 0.0)
+    # L'ultima lettura prima di un tunnel, ripetuta per un'ora: quei kW non li usa più nessuno.
+    s = interpreta(_c10(**marcia, sts=_ADESSO_MS - 3_600_000))
+    assert (s.potenza_kw, s.potenza_recupero_kw, s.potenza_ricarica_kw) == (0.0, 0.0, 0.0)
 
 
 def test_in_marcia_non_si_carica_e_il_cavo_non_c_e() -> None:

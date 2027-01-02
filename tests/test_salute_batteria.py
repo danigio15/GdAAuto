@@ -5,6 +5,10 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
 
+from homeassistant.core import HomeAssistant
+from homeassistant.util import dt as dt_util
+from pytest_homeassistant_custom_component.common import async_fire_time_changed
+
 from custom_components.gdaauto.const import INTERVALLO_IN_MOTO_PREDEFINITO, INTERVALLO_MINIMO
 from custom_components.gdaauto.marche import leapmotor
 from custom_components.gdaauto.salute_batteria import (
@@ -13,6 +17,7 @@ from custom_components.gdaauto.salute_batteria import (
     RESISTENZA,
     RESISTENZE_PER_DIRLA,
     SALUTE,
+    Magazzino,
     SaluteBatteria,
 )
 from custom_components.gdaauto.vettura import StatoRicarica, StatoVettura
@@ -53,7 +58,9 @@ def _ricarica(
     for m in range(minuti + 1):
         conto.passa(_lettura(inizio + m * 60, da + (a - da) * m / minuti, -25.0, **altro))
     fine = inizio + (minuti + 1) * 60
-    assert conto.passa(_lettura(fine, a, 0.0, in_carica=False, **altro)) is conta
+    # Staccata, ma ancora ferma: potrebbe essere una pausa. Si chiude quando l'auto si usa.
+    assert conto.passa(_lettura(fine, a, 0.0, in_carica=False, **altro)) is False
+    assert conto.passa(_lettura(fine + 1800, a - 1, 0.0, in_carica=False, **altro)) is conta
     return fine + 3600
 
 
@@ -95,11 +102,68 @@ def test_le_ricariche_che_non_fanno_testo() -> None:
     conto.passa(_lettura(poi, 20, -25.0))
     conto.passa(_lettura(poi + 60, 21, -25.0))
     conto.passa(_lettura(poi + 1860, 50, -25.0))
-    assert conto.passa(_lettura(poi + 1920, 50, 0.0, in_carica=False)) is False
+    assert conto.passa(_lettura(poi + 1920, 49, 0.0, in_carica=False)) is False
     assert len(conto.ricariche) == 1
     # La stessa lettura ripetuta (l'auto dorme) e una senza i volt non contano.
-    assert conto.passa(_lettura(poi + 1920, 50, 0.0, in_carica=False)) is False
+    assert conto.passa(_lettura(poi + 1920, 49, 0.0, in_carica=False)) is False
     assert conto.passa(StatoVettura(letto=ALBA + timedelta(days=1), batteria=50)) is False
+
+
+def _carica(conto: SaluteBatteria, da: float, a: float, inizio: float) -> float:
+    """Dieci chilowatt dentro, dal punto ``da`` al punto ``a``; si ferma lì, col cavo attaccato."""
+    minuti = round((a - da) * 3.6)
+    for m in range(minuti + 1):
+        conto.passa(_lettura(inizio + m * 60, da + (a - da) * m / minuti, -25.0))
+    return inizio + minuti * 60
+
+
+def test_una_ricarica_con_le_pause_resta_una() -> None:
+    """La colonnina che segue il sole stacca e riattacca: otto punti alla volta fanno comunque testo."""
+    conto = SaluteBatteria()
+    t = _carica(conto, 40, 48, 0.0)
+    conto.passa(_lettura(t + 60, 48, 0.0, in_carica=False))
+    t = _carica(conto, 48, 56, t + 7200)
+    conto.passa(_lettura(t + 60, 56, 0.0, in_carica=False))
+    _carica(conto, 56, 72, t + 7200)
+    # Ancora attaccata: il numero c'è già.
+    assert conto.ricariche == []
+    assert conto.punti_misurati == 30
+    assert conto.capacita_kwh is not None and abs(conto.capacita_kwh - 60.0) < 1
+
+
+def test_il_mezzo_punto_di_una_pausa_non_si_conta() -> None:
+    conto = SaluteBatteria()
+    t = _carica(conto, 40, 60, 0.0)
+    conto.passa(_lettura(t + 60, 60, 0.0, in_carica=False))
+    _carica(conto, 60.4, 80.4, t + 7200)
+    assert conto.punti_misurati == 30
+    assert conto.capacita_kwh == 60.0
+
+
+def test_home_assistant_che_riparte_non_butta_la_ricarica() -> None:
+    conto = SaluteBatteria()
+    t = _carica(conto, 40, 60, 0.0)
+    dopo = SaluteBatteria(conto.da_salvare())
+    assert dopo.punti_misurati == 20
+    # Ripartito in un minuto, la carica è quella: si continua.
+    _carica(dopo, 60, 75, t + 120)
+    assert dopo.ricariche == [] and dopo.capacita_kwh is not None and abs(dopo.capacita_kwh - 60.0) < 1
+    # Ripartito dopo un'ora, intanto è salita: quello di prima vale, e da qui se ne fa un'altra.
+    tardi = SaluteBatteria(conto.da_salvare())
+    _carica(tardi, 70, 85, t + 3600)
+    assert [r["punti"] for r in tardi.ricariche] == [20.0]
+    assert tardi.capacita_kwh is not None and abs(tardi.capacita_kwh - 60.0) < 1
+    # Un file rovinato non si prende.
+    assert SaluteBatteria({"in_corso": {"da": 1}}).punti_misurati == 0
+
+
+def test_a_che_punto_e_la_misura() -> None:
+    conto = SaluteBatteria()
+    assert conto.a_che_punto(CAPACITA) == conto.a_che_punto(SALUTE) == {"misurati": 0, "necessari": 30}
+    assert conto.a_che_punto(RESISTENZA) == {"misurati": 0, "necessari": RESISTENZE_PER_DIRLA}
+    assert conto.a_che_punto("altro") is None
+    _carica(conto, 50, 56, 0.0)
+    assert conto.a_che_punto(CAPACITA) == {"misurati": 6, "necessari": 30}
 
 
 def test_la_resistenza_dai_salti_di_corrente() -> None:
@@ -136,7 +200,9 @@ def test_la_resistenza_si_trova_col_ritmo_vero_delle_letture() -> None:
     assert conto.resistenza_mohm == 80.0
     # Se in mezzo la carica si è mossa, la tensione è cambiata anche per quello: non si conta.
     conto.passa(_lettura(10 * 86400.0, 50.0, 0.0, 400.0, in_carica=False))
-    assert conto.passa(_lettura(10 * 86400.0 + passo, 50.5, -25.0, 402.0)) is False
+    viste = len(conto.resistenze)
+    conto.passa(_lettura(10 * 86400.0 + passo, 50.5, -25.0, 402.0))
+    assert len(conto.resistenze) == viste
 
 
 def test_quello_che_si_salva_si_rilegge() -> None:
@@ -162,3 +228,22 @@ def test_il_valore_da_nuova_si_riconosce_dal_pacco() -> None:
     assert leapmotor.capacita_da_nuova(SimpleNamespace(modello="B10", extra={}), StatoVettura(batteria=8)) is None
     assert leapmotor.capacita_da_nuova(SimpleNamespace(modello="T03", extra={}), StatoVettura()) == 36.0
     assert leapmotor.capacita_da_nuova(SimpleNamespace(modello="C10", extra={}), StatoVettura(batteria=80)) is None
+
+
+async def test_mentre_carica_il_conto_si_scrive_lo_stesso(hass: HomeAssistant, hass_storage: dict) -> None:
+    """In carica c'è una novità al minuto: rimandare ogni volta la scrittura vorrebbe dire non farla mai."""
+    magazzino = Magazzino(hass, "prova")
+    conto = magazzino.di("UNTELAIO")
+    for m in range(4):
+        conto.passa(_lettura(m * 60, 50 + m / 4, -25.0))
+        magazzino.salva()
+    async_fire_time_changed(hass, dt_util.utcnow() + timedelta(seconds=61))
+    await hass.async_block_till_done()
+    (salvato,) = hass_storage["gdaauto.salute.prova"]["data"].values()
+    assert salvato["in_corso"]["a"] == 50.75
+    # E quando la voce si chiude non si aspetta.
+    conto.passa(_lettura(240, 51, -25.0))
+    magazzino.salva()
+    await magazzino.scrivi_ora()
+    (salvato,) = hass_storage["gdaauto.salute.prova"]["data"].values()
+    assert salvato["in_corso"]["a"] == 51
