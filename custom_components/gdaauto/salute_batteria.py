@@ -50,7 +50,10 @@ RICARICHE_TENUTE = 30
 RICARICHE_CONTATE = 12
 
 #: Per la resistenza: due letture vicine, con un bel salto di corrente e la carica quasi ferma.
-PASSO_MASSIMO_S = 30.0
+#: «Vicine» deve starci un giro di letture: in marcia e in carica l'auto si legge ogni minuto, mai
+#: più spesso di trenta secondi, e con un limite di trenta la resistenza non si trovava mai. Che in
+#: mezzo la batteria non si sia mossa lo dice ``CARICA_FERMA``, non l'orologio.
+PASSO_MASSIMO_S = 90.0
 SALTO_MINIMO_A = 20.0
 CARICA_FERMA = 0.2
 RESISTENZE_TENUTE = 60

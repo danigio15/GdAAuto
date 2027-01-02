@@ -336,7 +336,11 @@ async def async_setup_entry(
 ) -> None:
     for auto in entry.runtime_data.auto:
         voci: list[Voce] = [
-            (d.key, lambda a, d=d: d.valore(a.data) is not None, lambda auto=auto, d=d: SensoreGdaauto(auto, d))
+            (
+                d.key,
+                lambda a, d=d: d.valore(a.data) is not None or d.key in a.in_arrivo,
+                lambda auto=auto, d=d: SensoreGdaauto(auto, d),
+            )
             for d in DESCRIZIONI
         ]
         aggiungi_quando_pronte(entry, async_add_entities, auto, voci)

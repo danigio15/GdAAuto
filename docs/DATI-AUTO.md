@@ -98,7 +98,7 @@ manda quel dato. gdanav e GdAHome non li usano ancora: non hanno una casella.
 | `carica_obiettivo` | sensor (%) | fin dove carica l'auto, quando si legge soltanto | — |
 | `energia_caricata`, `velocita_ricarica` | sensor (kWh, km/h) | la ricarica in corso: energia entrata, chilometri guadagnati all'ora | — |
 | `modo_ricarica` | sensor | il modo di ricarica, come lo chiama la marca | — |
-| `capacita_stimata` | sensor | **ricavata da GdAAuto**: quanti kWh vale il 100 %, dall'energia entrata nel pacco nelle ultime ricariche divisa per i punti di carica guadagnati. C'è dopo le prime ricariche seguite (almeno 30 punti in tutto) | — |
+| `capacita_stimata` | sensor | **ricavata da GdAAuto**: quanti kWh vale il 100 %, dall'energia entrata nel pacco nelle ultime ricariche divisa per i punti di carica guadagnati. Nasce subito, «sconosciuta», e ha un numero dopo le prime ricariche seguite (almeno 30 punti in tutto) | — |
 | `salute_batteria` | sensor | **ricavata**: la capacità stimata sul valore da nuova, in percento; solo per i modelli di cui si sa il valore da nuova | — |
 | `resistenza_batteria` | sensor | **ricavata**: la resistenza interna del pacco in mΩ, dai salti di corrente tra due letture vicine; sale quando le celle invecchiano, e col freddo | — |
 | `batteria_servizio_carica` | sensor (%) | la carica della batteria a 12 V | — |
